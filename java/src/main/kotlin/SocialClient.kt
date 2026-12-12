@@ -9,6 +9,9 @@ import java.util.concurrent.CompletableFuture
 fun interface SignedRequest {
     fun send(path: String, body: JSONObject?): CompletableFuture<JSONObject>
 }
+fun interface AccountLogin {
+    fun authorize(issuer: String, scope: String, prompt: String): CompletableFuture<SocialClient>
+}
 fun interface GroupLogin {
     fun authorize(issuer: String, scope: String, prompt: String): CompletableFuture<SocialClient>
 }
@@ -21,10 +24,13 @@ class SocialClient private constructor(private val sdk: VibeMarket): AutoCloseab
         @JvmStatic fun login(pds: String, identifier: String, appPassword: String): CompletableFuture<SocialClient> =
             CoroutineScope(Dispatchers.IO).future { SocialClient(VibeMarket.login(pds,identifier,appPassword)) }
         @JvmStatic fun createGroup(host: String, auth: GroupLogin): CompletableFuture<SocialClient> {
+            return createAccount(host, Providers.GROUP_SCOPE, AccountLogin(auth::authorize))
+        }
+        @JvmStatic fun createAccount(host: String, scope: String, auth: AccountLogin): CompletableFuture<SocialClient> {
             val url = java.net.URI(host)
             require(url.scheme == "https" && url.host != null && url.userInfo == null &&
                 url.query == null && url.fragment == null && url.path in listOf("", "/"))
-            return auth.authorize(host,Providers.GROUP_SCOPE,"create")
+            return auth.authorize(host,scope,"create")
         }
     }
 

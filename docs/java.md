@@ -1,8 +1,8 @@
 # Java · Use the SDK from a JVM service
 
-Use Java 17+. Download [vibemarket-java-0.1.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.0/vibemarket-java-0.1.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
+Use Java 17+. Download [vibemarket-java-0.1.1.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.1/vibemarket-java-0.1.1.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
 
-Save as Check.java and run `java -cp vibemarket-java-0.1.0.jar Check.java` in a terminal. Use a test app password for this public read.
+Save as Check.java and run `java -cp vibemarket-java-0.1.1.jar Check.java` in a terminal. Use a test app password for this public read.
 
 ```java
 import de.pheise.vibemarket.*;

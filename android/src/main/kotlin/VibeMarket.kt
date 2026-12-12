@@ -182,6 +182,7 @@ class VibeMarket(val did: String, private val transport: Transport) {
 
 object Providers {
     const val EUROSKY = "https://eurosky.social"
+    const val VIBE = "https://id.vibemarket.pheise.de"
     const val BLUESKY = "https://bsky.social"
     const val GRAIN = "https://groups.grain.social"
     const val ATMOSYNTH = "https://groups.atmosynth.at"
@@ -190,9 +191,13 @@ object Providers {
 
     /** The OAuth callback returns a signed session for the newly created group. */
     suspend fun createGroup(host: String, authorize: suspend (issuer: String, scope: String, prompt: String) -> VibeMarket): VibeMarket {
+        return createAccount(host, GROUP_SCOPE, authorize)
+    }
+
+    suspend fun createAccount(host: String, scope: String = "atproto", authorize: suspend (issuer: String, scope: String, prompt: String) -> VibeMarket): VibeMarket {
         val url = URI(host)
         require(url.scheme=="https" && url.host!=null && url.userInfo==null && url.query==null &&
             url.fragment==null && url.path in listOf("", "/"))
-        return authorize(host, GROUP_SCOPE, "create")
+        return authorize(host, scope, "create")
     }
 }

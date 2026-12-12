@@ -27,6 +27,7 @@ try {
   el("member").hidden = !sdk || group;
   el("logout").hidden = !sdk;
   show(sdk?.did ?? "Select a provider or enter a handle.");
+  bind("signup", () => auth.createAccount(el("pds").value.trim()));
   bind("signin", () => auth.signIn(el("pds").value.trim()));
   bind("check", () => describe(el("host").value.trim()));
   bind("create", () => auth.createGroup(el("host").value.trim()));

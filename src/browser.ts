@@ -31,6 +31,12 @@ export async function browserLogin(
       ? new VibeMarket(session.did, session.fetchHandler.bind(session))
       : undefined,
     signIn: (handle: string) => client.signInRedirect(handle, { scope }),
+    createAccount: (provider: string) =>
+      client.signInRedirect(origin(provider), {
+        prompt: "create",
+        scope,
+        state: "create-account",
+      }),
     createGroup: (host: string) =>
       client.signInRedirect(origin(host), {
         prompt: "create",

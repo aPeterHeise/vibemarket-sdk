@@ -8,6 +8,7 @@ import json
 import re
 
 EUROSKY = "https://eurosky.social"
+VIBE = "https://id.vibemarket.pheise.de"
 BLUESKY = "https://bsky.social"
 GRAIN = "https://groups.grain.social"
 ATMOSYNTH = "https://groups.atmosynth.at"
@@ -147,6 +148,11 @@ def activity(kind, **fields):
             for k, v in fields.items()
         },
     )
+
+
+def create_account(provider, authorize, scope="atproto"):
+    """Open the provider's registration flow using your OAuth adapter."""
+    return authorize(_origin(provider), scope, "create")
 
 
 def create_group(host, authorize):

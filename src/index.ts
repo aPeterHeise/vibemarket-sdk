@@ -380,6 +380,7 @@ export class VibeMarket {
 
 export const providers = {
   eurosky: "https://eurosky.social",
+  vibe: "https://id.vibemarket.pheise.de",
   bluesky: "https://bsky.social",
 } as const;
 export const groupHosts = {

@@ -4,6 +4,7 @@ A runner might sign in through Eurosky and organize a club on Grain. Those are t
 
 | Service | HTTPS origin | Purpose |
 | --- | --- | --- |
+| [Vibe ID](https://vibemarket.pheise.de/account) | https://id.vibemarket.pheise.de | Account provider, invitation only |
 | [Eurosky](https://portal.eurosky.tech/create-account) | https://eurosky.social | Account provider |
 | [Bluesky](https://bsky.app) | https://bsky.social | Account provider |
 | [Grain](https://groups.grain.social/xrpc/com.atproto.server.describeServer) | https://groups.grain.social | Group host |
@@ -11,6 +12,35 @@ A runner might sign in through Eurosky and organize a club on Grain. Those are t
 | [Self-hosted](https://github.com/bluesky-social/group-host) | Your own HTTPS origin | Group host |
 
 These presets are starting points. For an existing identity prefer the user's handle so OAuth can follow their current PDS. Never send a token for one host to another. Check each host's terms, invite policy and app permissions before onboarding.
+
+## Invite a person to create an account
+
+Offer a separate **Create account** button alongside sign-in. Vibe ID invitations are available from the [pilot dashboard](https://vibemarket.pheise.de/account). The person enters their code and chooses a handle on the provider's page. Keep codes, passwords and Google sign-in tokens out of your app. A Google dashboard login alone cannot authorize AT Protocol requests.
+
+```ts
+import { providers } from "vibemarket-sdk"
+import { browserLogin } from "vibemarket-sdk/browser"
+
+const auth = await browserLogin("atproto") // local development on 127.0.0.1
+if (!auth.sdk) {
+  document.querySelector("#signup")!.onclick = () => auth.createAccount(providers.vibe)
+  document.querySelector("#signin")!.onclick = () => auth.signIn(providers.vibe)
+} else {
+  // Both paths return a verified session. Use its DID as your account key.
+  document.querySelector("#identity")!.textContent = auth.sdk.did
+}
+```
+
+For production pass your HTTPS client metadata URL as the second argument. Identity alone grants no permission to edit records. Request additional scopes when a feature needs them. Use a provider origin for creation and a handle for returning users who may have migrated.
+
+Use your platform OAuth adapter as described below. Each call passes the HTTPS issuer, requested scope and `create` prompt to that adapter. It must complete OAuth before returning the client.
+
+| Language | Create with the identity scope |
+| --- | --- |
+| Kotlin | `Providers.createAccount(Providers.VIBE, authorize = ::authorize)` |
+| Swift | `try await Client.createAccount(host: Providers.vibe, authorize: authorize)` |
+| Python | `vibemarket.create_account(vibemarket.VIBE, authorize)` |
+| Java | `SocialClient.createAccount(Providers.VIBE, "atproto", this::authorize)` |
 
 ## Start a real Atmosphere Group
 

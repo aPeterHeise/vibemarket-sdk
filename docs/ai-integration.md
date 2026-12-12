@@ -3,8 +3,8 @@
 Paste the following into your coding agent from the root of your app. Change the first line to fit your project. You can also save the instructions in your project’s agent guidance file.
 
 ```text
-Integrate VibeMarket SDK v0.1.0 for a running club. Detect my stack.
-Read https://github.com/aPeterHeise/vibemarket-sdk/tree/v0.1.0 and the matching
+Integrate VibeMarket SDK v0.1.1 for a running club. Detect my stack.
+Read https://github.com/aPeterHeise/vibemarket-sdk/tree/v0.1.1 and the matching
 docs/web.md, android.md, ios.md, java.md or python.md, plus docs/providers.md.
 Inspect my auth and storage first. Preserve existing behavior and unrelated files.
 Install the release package. Verify SHA256SUMS. Use my existing UI conventions.

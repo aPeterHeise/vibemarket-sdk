@@ -3,6 +3,17 @@ from vibemarket import Client, activity, POLICY
 
 
 class TestSDK(unittest.TestCase):
+    def test_create_account(self):
+        from vibemarket import create_account, VIBE
+
+        def authorize(*args):
+            return args
+
+        self.assertEqual(create_account(VIBE, authorize),
+                         ("https://id.vibemarket.pheise.de", "atproto", "create"))
+        with self.assertRaises(ValueError):
+            create_account("https://user@unsafe.example", authorize)
+
     def test_privacy(self):
         calls = []
 

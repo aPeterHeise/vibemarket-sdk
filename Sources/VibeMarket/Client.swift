@@ -254,6 +254,7 @@ public struct Client: Sendable {
 
 public enum Providers {
   public static let eurosky = "https://eurosky.social"
+  public static let vibe = "https://id.vibemarket.pheise.de"
   public static let bluesky = "https://bsky.social"
   public static let grain = "https://groups.grain.social"
   public static let atmosynth = "https://groups.atmosynth.at"
@@ -268,11 +269,17 @@ extension Client {
     host: String,
     authorize: (_ issuer: String, _ scope: String, _ prompt: String) async throws -> Client
   ) async throws -> Client {
+    try await createAccount(host: host, scope: Providers.groupScope, authorize: authorize)
+  }
+  public static func createAccount(
+    host: String, scope: String = "atproto",
+    authorize: (_ issuer: String, _ scope: String, _ prompt: String) async throws -> Client
+  ) async throws -> Client {
     guard let url = URLComponents(string: host), url.scheme == "https", url.host?.isEmpty == false,
       url.user == nil, url.password == nil, url.fragment == nil, url.query == nil,
       ["", "/"].contains(url.path)
     else { throw VibeError.invalidInput }
-    return try await authorize(host, Providers.groupScope, "create")
+    return try await authorize(host, scope, "create")
   }
   public func declareGroup() async throws -> Receipt {
     let collection = "org.atgrp.declaration"

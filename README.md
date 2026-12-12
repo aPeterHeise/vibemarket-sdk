@@ -8,7 +8,7 @@
 
 **New app. Same people.** Build a running club in one app and pick it up in another. People sign in again with their existing identity and decide what to share. Compatible apps read the same records from the user's Personal Data Server (PDS).
 
-[Download v0.1.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.1.0) · [Copy the agent prompt](docs/ai-integration.md) · [Choose providers](docs/providers.md) · [App market](https://vibemarket.pheise.de)
+[Create an account with Vibe ID](docs/providers.md#invite-a-person-to-create-an-account) · [Download v0.1.1](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.1.1) · [Copy the agent prompt](docs/ai-integration.md) · [Choose providers](docs/providers.md) · [App market](https://vibemarket.pheise.de)
 
 Developer preview · MIT · No VibeMarket API key or hosting subscription required.
 
@@ -45,7 +45,7 @@ Use OAuth in user-facing apps. Outside the browser, bring your platform's OAuth 
 ## First integration
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.0/vibemarket-sdk-0.1.0.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.1/vibemarket-sdk-0.1.1.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 In a browser module on `http://127.0.0.1`, with a button named `login`:
