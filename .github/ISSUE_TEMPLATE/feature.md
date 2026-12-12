@@ -1,5 +1,5 @@
 ---
-name: Feature or new schema
+name: Suggest an SDK feature
 about: Describe an integration that should work across apps
 title: "[Idea] "
 ---
