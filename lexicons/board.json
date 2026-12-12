@@ -1,0 +1,18 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.board",
+  "defs": {
+    "main": {
+      "type": "space",
+      "title": "Public group board",
+      "key": "literal:self",
+      "collections": [
+        "space.for-my.activity",
+        "de.pheise.vibemarket.meetup",
+        "de.pheise.vibemarket.music",
+        "de.pheise.vibemarket.gaming",
+        "de.pheise.vibemarket.learning"
+      ]
+    }
+  }
+}

@@ -1,0 +1,44 @@
+name: Test and package
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          mkdir -p artifacts
+          npm ci
+          npm test
+          npm ci --prefix examples/switch
+          npm run demo
+          npm pack --pack-destination artifacts
+          python -m pip install build
+          python -m unittest discover -s python
+          python -m build --wheel python -o artifacts
+          android/gradlew -p android test jar :java-sdk:standalone
+          cp android/build/libs/vibemarket-*.jar java/build/libs/vibemarket-java-*.jar artifacts/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-python-jvm
+          path: artifacts/
+  apple:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test && scripts/ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple
+          path: artifacts/*.zip

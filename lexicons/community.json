@@ -1,0 +1,42 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.community",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "createdAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "enum": [
+              "running",
+              "meetup",
+              "dating",
+              "gaming",
+              "learning",
+              "music"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime"
+          }
+        }
+      }
+    }
+  }
+}

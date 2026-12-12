@@ -1,0 +1,7 @@
+VibeMarket Java distribution, MIT license.
+Includes Kotlin standard library, Kotlin coroutines and annotations by JetBrains and contributors under Apache 2.0.
+https://github.com/JetBrains/kotlin
+https://github.com/Kotlin/kotlinx.coroutines
+https://github.com/JetBrains/java-annotations
+Includes org.json:json 20250517 (public domain).
+https://github.com/stleary/JSON-java

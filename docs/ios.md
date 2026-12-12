@@ -1,0 +1,39 @@
+# Swift · Read a runner's community on iOS
+
+Supports iOS 15+ and macOS 12+. In Xcode choose File → Add Package Dependencies, paste the repository URL and select 0.1.0. Or use a Swift package manifest.
+
+```swift
+.package(url: "https://github.com/aPeterHeise/vibemarket-sdk.git", exact: "0.1.0")
+// In your target dependencies
+.product(name: "VibeMarket", package: "vibemarket-sdk")
+```
+
+Alternatively unzip the [static XCFramework](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.0/VibeMarket.xcframework.zip), add it to the app target and choose Do Not Embed. It contains arm64 iPhone and arm64 simulator slices. Use SwiftPM for other architectures. Choose one installation method.
+
+## First read
+
+```swift
+import VibeMarket
+
+func check(handle: String, appPassword: String) async throws -> Int {
+    let sdk = try await Client.login(pds: Providers.eurosky,
+        identifier: handle, appPassword: appPassword)
+    let page = try await sdk.memberships()
+    return page.records.count
+}
+```
+
+Pass a test app password at runtime for this public read. Never embed credentials. For production and private data, use an OAuth coordinator and bind its signed PDS requests. The closure is Sendable and must return Data for success or throw.
+
+```swift
+let sdk = try Client(did: sessionDid) { path, body in
+    try await signedJSON(path, body)
+}
+// On first opt-in
+try await sdk.createPrivateSpace()
+_ = try await sdk.save(.run(meters: 5000, seconds: 1500, day: "2026-06-30"))
+let page = try await sdk.activities(.running)
+print(page.records.first?.value.distance ?? "No runs")
+```
+
+Expect 5000 metres. In SwiftUI, cancel view tasks on sign-out. Surface VibeError.http to the UI without logging payloads. For a group use `try await Client.createGroup(host: Providers.grain, authorize: authorize)`. Implement authorize with your OAuth coordinator as described in [provider setup](providers.md).

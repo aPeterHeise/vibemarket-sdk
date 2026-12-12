@@ -1,0 +1,242 @@
+{
+  "lexicon": 1,
+  "id": "space.for-my.activity",
+  "description": "BETA v1. A shared, app-neutral record for sport and fitness activities on AT Protocol.",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A sports activity or workout record logged by an athlete.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["sport", "startedAt", "createdAt"],
+        "properties": {
+          "sport": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "knownValues": [
+              "run",
+              "ride",
+              "swim",
+              "walk",
+              "hike",
+              "rowing",
+              "paddle",
+              "surf",
+              "kitesurf",
+              "windsurf",
+              "sail",
+              "climb",
+              "ski",
+              "ski_touring",
+              "nordic_ski",
+              "snowboard",
+              "strength",
+              "mobility",
+              "wellness",
+              "wheelchair",
+              "other"
+            ],
+            "description": "Coarse sport or activity category. Open string; unrecognized values should be displayed as-is or grouped under other."
+          },
+          "discipline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "knownValues": [
+              "trail",
+              "road",
+              "gravel",
+              "cyclocross",
+              "mtb",
+              "track",
+              "pool",
+              "open_water",
+              "handcycle",
+              "mountaineering",
+              "boulder",
+              "weight_training",
+              "crossfit",
+              "hiit",
+              "yoga",
+              "pilates",
+              "kayak",
+              "canoe",
+              "paddleboard",
+              "roller",
+              "telemark",
+              "splitboard",
+              "off_track",
+              "classic",
+              "skate",
+              "snowshoe"
+            ],
+            "description": "Specific discipline within the sport category."
+          },
+          "environment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "knownValues": ["outdoor", "indoor", "virtual"],
+            "description": "Activity environment. Defaults to 'outdoor' if absent. 'indoor' indicates no GPS track. 'virtual' indicates simulated activity worlds (e.g. Zwift)."
+          },
+          "motorAssist": {
+            "type": "boolean",
+            "description": "A motor of any kind added to the athlete's own power. Power and cadence stay the athlete's own output. Absent means false. Not for activities driven by a motor alone."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "Activity start time in UTC (Z). If startedAtPrecision is 'day', this MUST be noon UTC (T12:00:00.000Z) representing the athlete's local calendar date; when 'exact', use utcOffsetMinutes for the local civil offset."
+          },
+          "startedAtPrecision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "knownValues": ["day", "exact"],
+            "description": "Precision level of startedAt. Absent means 'exact'; a day-only start must set 'day' explicitly."
+          },
+          "utcOffsetMinutes": {
+            "type": "integer",
+            "minimum": -720,
+            "maximum": 840,
+            "description": "Local civil offset from UTC in minutes (e.g. -420 or 120) to reconstruct athlete's local watch time. Must be omitted when startedAtPrecision is 'day'."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "Client record creation timestamp."
+          },
+          "createdWith": {
+            "type": "ref",
+            "ref": "space.for-my.defs#client",
+            "description": "The app that created this record, so readers can credit it and link back. Set once at creation; apps that later edit the record leave it unchanged. Self-declared: use it for display and links, never for trust."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 3000,
+            "maxGraphemes": 300,
+            "description": "Athlete title or name for the activity."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 100000,
+            "maxGraphemes": 10000,
+            "description": "Activity notes or trip report."
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 1000,
+            "maxGraphemes": 100,
+            "description": "Free-text place or venue name (e.g. pool or gym name), especially when no polyline is present."
+          },
+          "distance": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Total distance in metres as a decimal string (e.g. '51214.6', or '914.4' for 1000 yd)."
+          },
+          "movingTime": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Time in motion in seconds."
+          },
+          "elapsedTime": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Total elapsed wall-clock duration in seconds. Omitted when exact duration is private."
+          },
+          "officialTimeMs": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Official race or chip result duration in milliseconds."
+          },
+          "elevationGain": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Total elevation gain in metres as a decimal string."
+          },
+          "elevationLoss": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Total elevation loss in metres as a decimal string."
+          },
+          "avgSpeed": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Average moving speed in metres per second as a decimal string (falls back to elapsed speed when movingTime is absent)."
+          },
+          "maxSpeed": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Maximum speed in metres per second as a decimal string."
+          },
+          "polyline": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "Privacy-trimmed route encoded as a Google polyline (precision 5), simplified to at most 1000 points for previews and elevation profiles; the full track belongs in sources[].file. At 1000 points, even worst-case encoding fits maxLength, so writers should simplify rather than truncate. Omitted when map is hidden or environment is virtual."
+          },
+          "altitude": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "Integer-metre altitude stream matching polyline points 1:1: first value absolute, deltas thereafter, encoded with polyline signed-varint encoding without 1e5 scaling (e.g. [1609, 1612, 1610] encodes as 'qcBEB'). Readers MUST ignore altitude if its decoded point count does not match polyline."
+          },
+          "poolLength": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Pool length in metres as a decimal string (e.g. '25' for a 25 m pool, '22.86' for a 25 yd pool)."
+          },
+          "poolLengthUnit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16,
+            "knownValues": ["m", "yd"],
+            "description": "Nominal unit marking of the pool ('m' or 'yd'), so clients can display '25 yd' instead of '22.86 m'."
+          },
+          "metrics": {
+            "type": "ref",
+            "ref": "space.for-my.defs#metrics",
+            "description": "Optional summary sensor metrics."
+          },
+          "laps": {
+            "type": "array",
+            "maxLength": 1000,
+            "items": {
+              "type": "ref",
+              "ref": "space.for-my.defs#lap"
+            },
+            "description": "Ordered laps, splits, or pool lengths."
+          },
+          "sources": {
+            "type": "array",
+            "maxLength": 16,
+            "items": {
+              "type": "ref",
+              "ref": "space.for-my.defs#source"
+            },
+            "description": "Originating sources, files, and external IDs."
+          },
+          "device": {
+            "type": "ref",
+            "ref": "space.for-my.defs#device",
+            "description": "Recording hardware device details."
+          },
+          "langs": {
+            "type": "array",
+            "maxLength": 3,
+            "items": {
+              "type": "string",
+              "format": "language"
+            },
+            "description": "BCP-47 language tags for title and description."
+          },
+          "labels": {
+            "type": "union",
+            "refs": ["com.atproto.label.defs#selfLabels"],
+            "description": "Self-applied content labels."
+          }
+        }
+      }
+    }
+  }
+}

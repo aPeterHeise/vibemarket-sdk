@@ -1,0 +1,34 @@
+# Java · Use the SDK from a JVM service
+
+Use Java 17+. Download [vibemarket-java-0.1.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.0/vibemarket-java-0.1.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
+
+Save as Check.java and run `java -cp vibemarket-java-0.1.0.jar Check.java` in a terminal. Use a test app password for this public read.
+
+```java
+import de.pheise.vibemarket.*;
+
+class Check {
+    public static void main(String[] args) {
+        var console = System.console();
+        var handle = console.readLine("Test handle: ");
+        var secret = new String(console.readPassword("App password: "));
+        try (var sdk = SocialClient.login(Providers.EUROSKY, handle, secret).join()) {
+            var clubs = sdk.memberships().join().getJSONArray("records");
+            System.out.println(clubs.length() + " clubs on this page");
+        }
+    }
+}
+```
+
+For production inject a per-user OAuth session. Implement SignedRequest with a function taking the relative path and nullable JSONObject body and returning CompletableFuture&lt;JSONObject&gt;. Complete exceptionally for HTTP failures. Do not block your event loop.
+
+```java
+var sdk = new SocialClient(sessionDid, this::signedJson);
+var run = new Activity.Run(5000, 1500, java.time.LocalDate.parse("2026-06-30"));
+// After the user has enabled their Space with sdk.createPrivateSpace()
+sdk.save(run)
+   .thenCompose(saved -> sdk.activities(Category.RUNNING))
+   .thenAccept(page -> System.out.println(page.getJSONArray("records").length()));
+```
+
+Close the client after outstanding operations finish. For Atmosphere Group creation, use `SocialClient.createGroup(Providers.GRAIN, this::authorize)` with a callback returning a future of the signed group client. See [provider setup](providers.md).

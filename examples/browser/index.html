@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>VibeMarket · Provider playground</title>
+  <style>
+    body {
+      font: 18px/1.5 system-ui;
+      margin: 6vh auto;
+      padding: 1rem;
+      max-width: 640px;
+      background: #faf9f3;
+      color: #171614;
+    }
+    button,
+    input,
+    select {
+      padding: 0.75rem;
+      font: inherit;
+      max-width: 100%;
+      margin: 0.25rem 0;
+    }
+    button {
+      background: black;
+      color: white;
+      border: 0;
+      border-radius: 0.5rem;
+      cursor: pointer;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    label {
+      display: block;
+    }
+  </style>
+  <h1>VibeMarket / Playground</h1>
+  <p>
+    Real OAuth and real accounts. Publishing writes public records. Use a test
+    account.
+  </p>
+  <div id="guest" hidden>
+    <label
+      >Account provider or handle
+      <input id="pds" list="accounts" value="https://eurosky.social"
+    /></label>
+    <datalist id="accounts">
+      <option>https://eurosky.social</option>
+      <option>https://bsky.social</option>
+    </datalist>
+    <button id="signin">Sign in</button>
+    <a href="https://portal.eurosky.tech/create-account"
+      >Get a Eurosky account</a
+    >
+    <h2>Start an Atmosphere Group</h2>
+    <label
+      >Group host
+      <input id="host" list="hosts" value="https://groups.grain.social"
+    /></label>
+    <datalist id="hosts">
+      <option>https://groups.grain.social</option>
+      <option>https://groups.atmosynth.at</option>
+    </datalist>
+    <button id="check">Check host</button>
+    <button id="create">Create group via OAuth</button>
+  </div>
+  <div id="member" hidden>
+    <button id="memberships">My public clubs</button>
+    <button id="personal">Create personal Space</button>
+    <button id="friends">My private friends</button>
+    <p>
+      <input id="club" placeholder="Club name" /><button id="publish">
+        Publish running club
+      </button>
+    </p>
+  </div>
+  <div id="group" hidden>
+    <p>
+      Group account. Review the host’s visibility settings before publishing.
+    </p>
+    <button id="declare">Publish group declaration</button>
+    <button id="board">Create public board</button>
+  </div>
+  <button id="logout" hidden>Sign out</button>
+  <pre id="output" role="status">Opening client…</pre>
+  <script type="module" src="./main.js"></script>
+</html>

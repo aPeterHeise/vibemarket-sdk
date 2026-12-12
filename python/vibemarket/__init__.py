@@ -1,0 +1,314 @@
+"""Synchronous client for portable communities and personal Spaces."""
+
+from datetime import datetime, date, timezone
+from urllib.parse import urlsplit, urlencode
+from urllib.request import build_opener, HTTPRedirectHandler, Request
+from urllib.error import HTTPError
+import json
+import re
+
+EUROSKY = "https://eurosky.social"
+BLUESKY = "https://bsky.social"
+GRAIN = "https://groups.grain.social"
+ATMOSYNTH = "https://groups.atmosynth.at"
+NS = "de.pheise.vibemarket."
+PERSONAL = NS + "personal"
+POLICY = "com.atproto.personalspace.policy"
+FOLLOW = "app.bsky.graph.follow"
+TYPES = {
+    name: NS + name for name in ["dating", "music", "meetup", "learning", "gaming"]
+}
+TYPES["running"] = "space.for-my.activity"
+PRIVATE_SCOPE = (
+    "space:"
+    + PERSONAL
+    + "?manage=create"
+    + "".join("&collection=" + s for s in [NS + "friend", *TYPES.values()])
+)
+GROUP_SCOPE = "atproto repo:org.atgrp.declaration space:de.pheise.vibemarket.board?manage=create&action=read"
+
+
+class VibeError(Exception):
+    def __init__(self, status, code):
+        super().__init__(f"VibeMarket: {code} ({status})")
+        self.status = status
+        self.code = code
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def _origin(url):
+    u = urlsplit(url)
+    if (
+        u.scheme != "https"
+        or not u.hostname
+        or u.username is not None
+        or u.query
+        or u.fragment
+        or u.path not in ("", "/")
+    ):
+        raise ValueError("Expected HTTPS origin")
+    return url.rstrip("/")
+
+
+def _http(origin, token=None):
+    base = _origin(origin)
+    opener = build_opener(_NoRedirect())
+
+    def send(path, body=None):
+        headers = {"Authorization": "Bearer " + token} if token else {}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        request = Request(
+            base + path,
+            json.dumps(body).encode() if body is not None else None,
+            headers,
+        )
+        try:
+            with opener.open(request, timeout=20) as res:
+                return json.load(res)
+        except HTTPError as exc:
+            try:
+                code = json.load(exc).get("error", "RequestFailed")
+            except (ValueError, AttributeError):
+                code = "RequestFailed"
+            raise VibeError(exc.code, code) from None
+
+    return send
+
+
+def _did(value):
+    if not re.fullmatch(r"did:[a-z0-9]+:[A-Za-z0-9._:%-]+", value):
+        raise ValueError("Invalid DID")
+    return value
+
+
+def _label(value):
+    if not value.strip() or len(value.encode()) > 300:
+        raise ValueError("Expected 1–300 UTF-8 bytes")
+    return value.strip()
+
+
+def _positive(value):
+    if type(value) is not int or not 1 <= value <= 9007199254740991:
+        raise ValueError("Expected positive integer")
+    return value
+
+
+def _time(dt):
+    if dt.tzinfo is None:
+        raise ValueError("Include a timezone")
+    return (
+        dt.astimezone(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+
+
+def _record(kind, **fields):
+    return {"$type": kind, "createdAt": _time(datetime.now(timezone.utc)), **fields}
+
+
+def activity(kind, **fields):
+    """Build an allowlisted record. Distances are in metres and times in seconds."""
+    props = {
+        "music": ("artist", "track"),
+        "dating": ("introduction", "interest"),
+        "learning": ("topic", "minutes"),
+        "gaming": ("game", "mode"),
+        "meetup": ("title", "starts_at"),
+        "running": ("meters", "seconds", "day"),
+    }
+    if kind not in props or set(fields) != set(props[kind]):
+        raise ValueError("Unexpected activity fields")
+    if kind == "running":
+        day = date.fromisoformat(fields["day"]).isoformat()
+        return _record(
+            TYPES[kind],
+            sport="run",
+            startedAt=day + "T12:00:00.000Z",
+            startedAtPrecision="day",
+            distance=str(_positive(fields["meters"])),
+            movingTime=_positive(fields["seconds"]),
+        )
+    if kind == "meetup":
+        return _record(
+            TYPES[kind],
+            title=_label(fields["title"]),
+            startsAt=_time(fields["starts_at"]),
+        )
+    return _record(
+        TYPES[kind],
+        **{
+            k: (_positive(v) if k == "minutes" else _label(v))
+            for k, v in fields.items()
+        },
+    )
+
+
+def create_group(host, authorize):
+    """authorize(issuer, scope, prompt) returns a signed group Client."""
+    return authorize(_origin(host), GROUP_SCOPE, "create")
+
+
+class Client:
+    def __init__(self, did, send):
+        self.did = _did(did)
+        self._send = send
+
+    @classmethod
+    def login(cls, pds, identifier, app_password):
+        """For public data in scripts on a trusted PDS."""
+        session = _http(pds)(
+            "/xrpc/com.atproto.server.createSession",
+            {"identifier": identifier, "password": app_password},
+        )
+        return cls(session["did"], _http(pds, session["accessJwt"]))
+
+    def _rpc(self, method, params, write=False):
+        path = "/xrpc/com.atproto." + method
+        return (
+            self._send(path, params)
+            if write
+            else self._send(path + "?" + urlencode(params), None)
+        )
+
+    @property
+    def private_space(self):
+        return f"at:space/{self.did}/{PERSONAL}/self"
+
+    def create_private_space(self):
+        space = self._rpc(
+            "space.createSpace",
+            dict(spaceType=PERSONAL, skey="self", policy={"$type": POLICY}),
+            True,
+        )["space"]
+        if space != self.private_space:
+            raise ValueError("Unexpected space")
+        return space
+
+    def _target(self, private):
+        if not private:
+            return {"repo": self.did}
+        space = self.private_space
+        info = self._rpc("space.getSpace", {"space": space})
+        if info["space"] != space or info["policy"]["$type"] != POLICY:
+            raise ValueError("Expected personal space")
+        return dict(space=space, repo=self.did)
+
+    def _create(self, value, private=False):
+        return self._rpc(
+            "space.createRecord" if private else "repo.createRecord",
+            dict(self._target(private), collection=value["$type"], record=value),
+            True,
+        )
+
+    def _list(self, collection, cursor, private=False):
+        data = dict(self._target(private), collection=collection)
+        if cursor:
+            data["cursor"] = cursor
+        return self._rpc("space.listRecords" if private else "repo.listRecords", data)
+
+    def _delete(self, collection, key, private=False):
+        if not re.fullmatch(r"[a-zA-Z0-9._~:-]{1,512}", key) or key in (".", ".."):
+            raise ValueError("Invalid record key")
+        return self._rpc(
+            "space.deleteRecord" if private else "repo.deleteRecord",
+            dict(self._target(private), collection=collection, rkey=key),
+            True,
+        )
+
+    def declare_group(self):
+        t = "org.atgrp.declaration"
+        return self._rpc(
+            "repo.putRecord",
+            dict(repo=self.did, collection=t, rkey="self", record={"$type": t}),
+            True,
+        )
+
+    def create_public_board(self):
+        policy = {
+            "$type": "org.atgrp.policy",
+            "publicRead": True,
+            "grants": [
+                dict(role=r, read=True, write=True) for r in ("admin", "member")
+            ],
+        }
+        return self._rpc(
+            "space.createSpace",
+            dict(spaceType=NS + "board", skey="self", policy=policy),
+            True,
+        )["space"]
+
+    def publish_to_board(self, group, kind, **fields):
+        if kind == "dating":
+            raise ValueError("Dating records are private")
+        space = f"at:space/{_did(group)}/{NS}board/self"
+        return self._rpc(
+            "space.createRecord",
+            dict(
+                repo=self.did,
+                space=space,
+                record=activity(kind, **fields),
+                collection=TYPES[kind],
+            ),
+            True,
+        )
+
+    def publish_space(self, name, category):
+        if category not in TYPES:
+            raise ValueError("Unknown category")
+        return self._create(
+            _record(NS + "community", name=_label(name), category=category)
+        )
+
+    def join(self, community):
+        if not re.fullmatch(
+            r"at://did:[\w.:%-]+/de\.pheise\.vibemarket\.community/[\w~.:-]+", community
+        ):
+            raise ValueError("Expected a community AT URI")
+        return self._create(_record(NS + "membership", community=community))
+
+    def leave(self, key):
+        return self._delete(NS + "membership", key)
+
+    def spaces(self, cursor=None):
+        return self._list(NS + "community", cursor)
+
+    def memberships(self, cursor=None):
+        return self._list(NS + "membership", cursor)
+
+    def add_friend(self, subject):
+        return self._create(_record(NS + "friend", subject=_did(subject)), True)
+
+    def friends(self, cursor=None):
+        return self._list(NS + "friend", cursor, True)
+
+    def remove_friend(self, key):
+        return self._delete(NS + "friend", key, True)
+
+    def follow(self, subject):
+        return self._create(_record(FOLLOW, subject=_did(subject)))
+
+    def follows(self, cursor=None):
+        return self._list(FOLLOW, cursor)
+
+    def unfollow(self, key):
+        return self._delete(FOLLOW, key)
+
+    def save(self, kind, **fields):
+        return self._create(activity(kind, **fields), True)
+
+    def publish(self, kind, **fields):
+        if kind == "dating":
+            raise ValueError("Dating records are private")
+        return self._create(activity(kind, **fields))
+
+    def activities(self, kind, cursor=None):
+        return self._list(TYPES[kind], cursor, True)
+
+    def published(self, kind, cursor=None):
+        return self._list(TYPES[kind], cursor)

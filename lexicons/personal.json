@@ -1,0 +1,20 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.personal",
+  "defs": {
+    "main": {
+      "type": "space",
+      "title": "VibeMarket personal library",
+      "key": "literal:self",
+      "collections": [
+        "space.for-my.activity",
+        "de.pheise.vibemarket.friend",
+        "de.pheise.vibemarket.dating",
+        "de.pheise.vibemarket.meetup",
+        "de.pheise.vibemarket.music",
+        "de.pheise.vibemarket.gaming",
+        "de.pheise.vibemarket.learning"
+      ]
+    }
+  }
+}

@@ -1,0 +1,39 @@
+# API field guide
+
+Method names below use TypeScript spelling. Python uses snake_case and takes the activity kind plus keyword fields. Swift and the JVM clients use Activity cases or classes.
+
+| Intent | Call | Visibility |
+| --- | --- | --- |
+| Create a library once | createPrivateSpace() | Personal |
+| Store and retrieve | save(activity), activities(category, cursor) | Personal |
+| Manage contacts | addFriend(did), friends(cursor), removeFriend(key) | Personal |
+| Manage Bluesky follows | follow(did), follows(cursor), unfollow(key) | Public |
+| Create and list a club | publishSpace(name, category), spaces(cursor) | Public repository |
+| Record affiliation | join(communityUri), memberships(cursor), leave(key) | Public repository |
+| Share an activity | publish(activity), published(category, cursor) | Public repository |
+| Announce a group | declareGroup() | Group's public repo |
+| Enable a public board | createPublicBoard() | Publicly readable group Space |
+| Post as a member | publishToBoard(groupDid, activity) | Public board |
+
+## A few conventions
+
+- SDK list methods read the current user's repository, one page at a time. Feed the optional cursor back unchanged until it is absent. A cross-user leaderboard needs an index of consenting members' public summaries.
+- Writes return a URI and CID. Personal list entries have an rkey. For a public row, take the last component of the AT URI. Pass this key to removeFriend, leave or unfollow. Remove records only from your own account. Deleting a public record cannot recall copies already made.
+- Before adding a friend or joining, check all pages for an existing subject or community. Creates use new record keys. On timeout, re-read before retrying. Deduplicate by subject or community URI in the UI.
+- Private records live under `at:space/<did>/de.pheise.vibemarket.personal/self`. Access is permissioned. The PDS and other apps authorized for this library may see records. This is not end-to-end encryption. Consider a separate space type for sensitive workloads.
+- Publish actions should show a preview of the exact fields and the destination, ask for consent and expose a cancellation path. Existing private records stay private.
+
+## Troubleshooting
+
+| Symptom | Action |
+| --- | --- |
+| SpaceAlreadyExists | Skip creation and load the library. Every private call checks the personal policy. |
+| SpaceNotFound | Ask to create it. Never fall back to a public record. |
+| 401 or 403 | Reauthorize the right DID and check the requested collections. An app-password session cannot use Spaces. |
+| Unable to retrieve space declarations | Use the explicit collection scopes from the SDK and include them in client metadata. |
+| Cannot sign in locally | Use 127.0.0.1 consistently and keep the callback path unchanged. |
+| Group visible but cannot post | Check membership, role IDs, write scope and board creation with the host. |
+| Unsupported method | Check the PDS version. Offer private local drafts if the provider lacks Spaces. |
+| Duplicate membership | Compare the community URI rather than counting rows. Remove only keys the user confirms. |
+
+[OAuth permission reference](https://atproto.com/guides/permission-requests) · [Groups](providers.md) · [Activities](schemas.md)

@@ -1,0 +1,34 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.gaming",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": [
+          "game",
+          "mode",
+          "createdAt"
+        ],
+        "properties": {
+          "game": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime"
+          }
+        }
+      }
+    }
+  }
+}
