@@ -40,6 +40,8 @@ Already have an account? Enter your handle. [Eurosky, Bluesky and self-hosted pr
 
 [Running](lexicons/for-my/activity.json) · [Meetup](lexicons/meetup.json) · [Music](lexicons/music.json) · [Gaming](lexicons/gaming.json) · [Learning](lexicons/learning.json) · [Dating](lexicons/dating.json)
 
+Missing your category? [Suggest a schema](https://github.com/aPeterHeise/vibemarket-sdk/issues/new?template=schema.md) or [see a short example](docs/schemas.md#propose-a-schema). No code required.
+
 <details>
 <summary>Fields, privacy and shared community records</summary>
 
