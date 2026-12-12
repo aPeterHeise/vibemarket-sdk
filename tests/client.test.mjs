@@ -65,3 +65,46 @@ test("Group and personal repositories stay separate", async () => {
   const pub = await sdk.publishSpace("Isar Run Club", "running");
   lex.assertValidRecord(collections.community, pub.record);
 });
+test("Directory requests stay outside the signed transport", async (t) => {
+  const sdk = new VibeMarket("did:plc:test", async () => assert.fail());
+  const person = { did: "did:plc:other", handle: "other.example" };
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const u = new URL(url);
+    assert.equal(u.origin, "https://index.example");
+    assert.equal(init.credentials, "omit");
+    assert.equal(init.headers, undefined);
+    assert.equal(init.redirect, "error");
+    if (u.pathname.endsWith("resolveHandle")) {
+      assert.equal(u.searchParams.get("handle"), person.handle);
+      return Response.json({ did: person.did });
+    }
+    assert.equal(u.searchParams.get("q"), "A & B");
+    assert.equal(u.searchParams.get("cursor"), "x+y");
+    return Response.json({ actors: [person] });
+  });
+  assert.equal(
+    await sdk.resolveHandle("@Other.example", "https://index.example"),
+    person.did,
+  );
+  assert.deepEqual(
+    (await sdk.searchPeople("A & B", "x+y", "https://index.example")).actors,
+    [person],
+  );
+  await assert.rejects(
+    sdk.searchPeople("test", undefined, "http://index.example"),
+  );
+});
+test("A missing permission or cursor loop never counts as an empty list", async () => {
+  const sdk = new VibeMarket("did:plc:test", async (path, init) => {
+    assert.equal(init.body, undefined);
+    if (path.includes("getSpace"))
+      return Response.json({ error: "Forbidden" }, { status: 403 });
+    return Response.json({ records: [], cursor: "again" });
+  });
+  const result = await sdk.portability("running");
+  assert.equal(result.friends.status, "denied");
+  assert.equal(result.activities.status, "denied");
+  assert.equal(result.memberships.status, "partial");
+  await assert.rejects(sdk.joinOnce("at://club"), /Incomplete/);
+  await assert.rejects(sdk.addFriendOnce(sdk.did), /yourself/);
+});

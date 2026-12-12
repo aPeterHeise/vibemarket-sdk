@@ -1,11 +1,13 @@
 # Web · Sign in and find your clubs
 
+**Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
+
 **Goal** — show existing memberships after a user signs in. You need Node 24, a browser with WebCrypto and a test handle. Try the [playground](../examples/browser) first with `npm ci && npm run browser`. Use the printed 127.0.0.1 URL. A localhost redirect needs to return to the exact same browser origin.
 
 ## 1. Install in your app
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.1/vibemarket-sdk-0.1.1.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.2.0/vibemarket-sdk-0.2.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 This is ESM. The core works without the browser OAuth peer. Import the browser module only on the client. A bundler such as Vite resolves the package imports.
@@ -13,7 +15,7 @@ This is ESM. The core works without the browser OAuth peer. Import the browser m
 ## 2. Add a login button and a list
 
 ```html
-<button id="signin">Sign in with Eurosky</button>
+<button id="signin">Sign in with Vibe ID</button>
 <button id="logout" hidden>Sign out</button>
 <ul id="clubs"></ul>
 ```
@@ -28,7 +30,7 @@ const auth = await browserLogin(`atproto ${clubScope} ${privateScope}`)
 const sdk = auth.sdk
 const login = document.querySelector("#signin")
 login.hidden = Boolean(sdk)
-login.onclick = () => auth.signIn(providers.eurosky)
+login.onclick = () => auth.signIn(providers.vibe)
 if (sdk) {
   const logout = document.querySelector("#logout")
   logout.hidden = false
@@ -71,3 +73,5 @@ Serve OAuth metadata as application/json at an HTTPS URL under your own origin. 
 ```
 
 Check [AT Protocol OAuth](https://atproto.com/guides/about-oauth) and [security notes](../SECURITY.md) before shipping. Dispose the client on teardown in a single-page app. Use a single instance per screen.
+
+**Next** · [Find people, add friends and recover memberships](people.md).

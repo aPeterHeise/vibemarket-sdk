@@ -4,6 +4,10 @@ Method names below use TypeScript spelling. Python uses snake_case and takes the
 
 | Intent | Call | Visibility |
 | --- | --- | --- |
+| [Search people](people.md) | searchPeople(query, cursor?, index?), resolveHandle(handle, index?) | Public directory |
+| Check app portability | portability(category) | Read-only, per collection |
+| Look up a contact | findFriend(did), addFriendOnce(did) | Personal |
+| Check a club | findMembership(communityUri), joinOnce(communityUri) | Public repository |
 | Create a library once | createPrivateSpace() | Personal |
 | Store and retrieve | save(activity), activities(category, cursor) | Personal |
 | Manage contacts | addFriend(did), friends(cursor), removeFriend(key) | Personal |

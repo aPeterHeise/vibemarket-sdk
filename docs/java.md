@@ -1,8 +1,10 @@
 # Java · Use the SDK from a JVM service
 
-Use Java 17+. Download [vibemarket-java-0.1.1.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.1/vibemarket-java-0.1.1.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
+**Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Save as Check.java and run `java -cp vibemarket-java-0.1.1.jar Check.java` in a terminal. Use a test app password for this public read.
+Use Java 17+. Download [vibemarket-java-0.2.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.2.0/vibemarket-java-0.2.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
+
+Save as Check.java and run `java -cp vibemarket-java-0.2.0.jar Check.java` in a terminal. Use a test app password for this public read.
 
 ```java
 import de.pheise.vibemarket.*;
@@ -12,7 +14,7 @@ class Check {
         var console = System.console();
         var handle = console.readLine("Test handle: ");
         var secret = new String(console.readPassword("App password: "));
-        try (var sdk = SocialClient.login(Providers.EUROSKY, handle, secret).join()) {
+        try (var sdk = SocialClient.login(Providers.VIBE, handle, secret).join()) {
             var clubs = sdk.memberships().join().getJSONArray("records");
             System.out.println(clubs.length() + " clubs on this page");
         }
@@ -32,3 +34,5 @@ sdk.save(run)
 ```
 
 Close the client after outstanding operations finish. For Atmosphere Group creation, use `SocialClient.createGroup(Providers.GRAIN, this::authorize)` with a callback returning a future of the signed group client. See [provider setup](providers.md).
+
+**Next** · [Find people, add friends and recover memberships](people.md).

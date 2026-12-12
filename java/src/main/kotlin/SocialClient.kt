@@ -54,5 +54,14 @@ class SocialClient private constructor(private val sdk: VibeMarket): AutoCloseab
     @JvmOverloads fun memberships(cursor: String? = null) = scope.future { sdk.memberships(cursor) }
     @JvmOverloads fun friends(cursor: String? = null) = scope.future { sdk.friends(cursor) }
     @JvmOverloads fun follows(cursor: String? = null) = scope.future { sdk.follows(cursor) }
+    @JvmOverloads fun searchPeople(query: String, cursor: String? = null, index: String = Providers.PUBLIC_INDEX) =
+        scope.future { sdk.searchPeople(query, cursor, index) }
+    @JvmOverloads fun resolveHandle(handle: String, index: String = Providers.PUBLIC_INDEX) =
+        scope.future { sdk.resolveHandle(handle, index) }
+    fun findFriend(subject: String) = scope.future { sdk.findFriend(subject) }
+    fun findMembership(uri: String) = scope.future { sdk.findMembership(uri) }
+    fun addFriendOnce(subject: String) = scope.future { sdk.addFriendOnce(subject) }
+    fun joinOnce(uri: String) = scope.future { sdk.joinOnce(uri) }
+    fun portability(category: Category) = scope.future { sdk.portability(category) }
     override fun close() { scope.cancel() }
 }

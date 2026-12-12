@@ -9,8 +9,10 @@ class TestSDK(unittest.TestCase):
         def authorize(*args):
             return args
 
-        self.assertEqual(create_account(VIBE, authorize),
-                         ("https://id.vibemarket.pheise.de", "atproto", "create"))
+        self.assertEqual(
+            create_account(VIBE, authorize),
+            ("https://id.vibemarket.pheise.de", "atproto", "create"),
+        )
         with self.assertRaises(ValueError):
             create_account("https://user@unsafe.example", authorize)
 
@@ -44,3 +46,31 @@ class TestSDK(unittest.TestCase):
             sdk.friends()
         with self.assertRaises(ValueError):
             Client.login("http://example.org", "alice", "example")
+
+
+class TestRecovery(unittest.TestCase):
+    def test_returning_member(self):
+        from vibemarket import VibeError
+
+        def send(path, body):
+            self.assertIsNone(body)
+            if "getSpace" in path:
+                raise VibeError(403, "Denied")
+            if "cursor=" in path:
+                return {"records": [{"value": {"community": "at://club"}}]}
+            return {"records": [], "cursor": "next"}
+
+        sdk = Client("did:plc:test", send)
+        self.assertIsNone(sdk.join_once("at://club"))
+        report = sdk.portability("running")
+        self.assertEqual(report["friends"]["status"], "denied")
+        self.assertEqual(report["memberships"]["count"], 1)
+
+    def test_directory(self):
+        from unittest.mock import patch
+
+        with patch("vibemarket._http") as http:
+            http.return_value.return_value = {"actors": [{"did": "did:plc:other"}]}
+            Client.search_people("A & B", "x+y")
+            self.assertIn("q=A+%26+B", http.return_value.call_args.args[0])
+            http.assert_called_once_with("https://public.api.bsky.app")

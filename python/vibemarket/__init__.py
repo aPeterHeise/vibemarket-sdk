@@ -318,3 +318,77 @@ class Client:
 
     def published(self, kind, cursor=None):
         return self._list(TYPES[kind], cursor)
+
+    @staticmethod
+    def search_people(query, cursor=None, index="https://public.api.bsky.app"):
+        params = {"q": _label(query), "limit": 25}
+        if cursor:
+            params["cursor"] = cursor
+        result = _http(index)("/xrpc/app.bsky.actor.searchActors?" + urlencode(params))
+        for actor in result["actors"]:
+            _did(actor["did"])
+        return result
+
+    @staticmethod
+    def resolve_handle(handle, index="https://public.api.bsky.app"):
+        handle = _label(handle).removeprefix("@").lower()
+        if not re.fullmatch(r"([a-z0-9-]+\.)+[a-z][a-z0-9-]*", handle):
+            raise ValueError("Expected a handle")
+        return _did(
+            _http(index)("/xrpc/com.atproto.identity.resolveHandle?handle=" + handle)[
+                "did"
+            ]
+        )
+
+    @staticmethod
+    def _scan(read, match=None):
+        cursor, count, seen = None, 0, set()
+        for _ in range(100):
+            page = read(cursor)
+            rows = page["records"]
+            if not isinstance(rows, list):
+                raise ValueError("Invalid page")
+            if match:
+                for row in rows:
+                    if match(row["value"]):
+                        return row
+            count += len(rows)
+            cursor = page.get("cursor")
+            if not cursor:
+                return None if match else {"status": "ok", "count": count}
+            if cursor in seen:
+                break
+            seen.add(cursor)
+        if match:
+            raise ValueError("Incomplete lookup")
+        return {"status": "partial", "count": count}
+
+    def find_friend(self, subject):
+        _did(subject)
+        return self._scan(self.friends, lambda row: row["subject"] == subject)
+
+    def find_membership(self, uri):
+        return self._scan(self.memberships, lambda row: row["community"] == uri)
+
+    def add_friend_once(self, subject):
+        if subject == self.did:
+            raise ValueError("Cannot add yourself")
+        return None if self.find_friend(subject) else self.add_friend(subject)
+
+    def join_once(self, uri):
+        return None if self.find_membership(uri) else self.join(uri)
+
+    def portability(self, kind):
+        def check(read):
+            try:
+                return self._scan(read)
+            except Exception as exc:
+                denied = isinstance(exc, VibeError) and exc.status in (401, 403)
+                return {"count": 0, "status": "denied" if denied else "unavailable"}
+
+        return {
+            "did": self.did,
+            "friends": check(self.friends),
+            "memberships": check(self.memberships),
+            "activities": check(lambda cursor: self.activities(kind, cursor)),
+        }

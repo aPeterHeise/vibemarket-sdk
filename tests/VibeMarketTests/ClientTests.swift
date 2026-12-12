@@ -3,6 +3,21 @@ import XCTest
 @testable import VibeMarket
 
 final class ClientTests: XCTestCase {
+  func testRecovery() async throws {
+    let sdk = try Client(did: "did:plc:abc") { path, body in
+      XCTAssertNil(body)
+      if path.contains("getSpace") { throw VibeError.http(403, "Forbidden") }
+      if path.contains("cursor=") {
+        return Data(#"{"records":[{"cid":"c","value":{"community":"at://club"}}]}"#.utf8)
+      }
+      return Data(#"{"records":[],"cursor":"next"}"#.utf8)
+    }
+    let report = try await sdk.portability(.running)
+    XCTAssertEqual(report.friends.status, "denied")
+    XCTAssertEqual(report.memberships.count, 1)
+    let receipt = try await sdk.joinOnce("at://club")
+    XCTAssertNil(receipt)
+  }
   func testPersonalRun() async throws {
     let sdk = try Client(did: "did:plc:abc") { path, body in
       if path.contains("getSpace") {

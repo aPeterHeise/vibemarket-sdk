@@ -1,14 +1,16 @@
 # Swift · Read a runner's community on iOS
 
-Supports iOS 15+ and macOS 12+. In Xcode choose File → Add Package Dependencies, paste the repository URL and select 0.1.1. Or use a Swift package manifest.
+**Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
+
+Supports iOS 15+ and macOS 12+. In Xcode choose File → Add Package Dependencies, paste the repository URL and select 0.2.0. Or use a Swift package manifest.
 
 ```swift
-.package(url: "https://github.com/aPeterHeise/vibemarket-sdk.git", exact: "0.1.1")
+.package(url: "https://github.com/aPeterHeise/vibemarket-sdk.git", exact: "0.2.0")
 // In your target dependencies
 .product(name: "VibeMarket", package: "vibemarket-sdk")
 ```
 
-Alternatively unzip the [static XCFramework](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.1.1/VibeMarket.xcframework.zip), add it to the app target and choose Do Not Embed. It contains arm64 iPhone and arm64 simulator slices. Use SwiftPM for other architectures. Choose one installation method.
+Alternatively unzip the [static XCFramework](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.2.0/VibeMarket.xcframework.zip), add it to the app target and choose Do Not Embed. It contains arm64 iPhone and arm64 simulator slices. Use SwiftPM for other architectures. Choose one installation method.
 
 ## First read
 
@@ -16,7 +18,7 @@ Alternatively unzip the [static XCFramework](https://github.com/aPeterHeise/vibe
 import VibeMarket
 
 func check(handle: String, appPassword: String) async throws -> Int {
-    let sdk = try await Client.login(pds: Providers.eurosky,
+    let sdk = try await Client.login(pds: Providers.vibe,
         identifier: handle, appPassword: appPassword)
     let page = try await sdk.memberships()
     return page.records.count
@@ -37,3 +39,5 @@ print(page.records.first?.value.distance ?? "No runs")
 ```
 
 Expect 5000 metres. In SwiftUI, cancel view tasks on sign-out. Surface VibeError.http to the UI without logging payloads. For a group use `try await Client.createGroup(host: Providers.grain, authorize: authorize)`. Implement authorize with your OAuth coordinator as described in [provider setup](providers.md).
+
+**Next** · [Find people, add friends and recover memberships](people.md).

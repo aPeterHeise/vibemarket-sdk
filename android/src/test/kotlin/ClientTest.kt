@@ -6,6 +6,19 @@ import java.time.LocalDate
 import org.json.JSONObject
 
 class ClientTest {
+    @Test fun recover() = runBlocking {
+        val sdk = VibeMarket("did:plc:abc") { path, body ->
+            assertNull(body)
+            if (path.contains("getSpace")) error("No private access")
+            if (path.contains("cursor=")) JSONObject("""{"records":[{"value":{"community":"at://club"}}]}""")
+            else JSONObject("""{"records":[],"cursor":"next"}""")
+        }
+        assertNull(sdk.joinOnce("at://club"))
+        val report = sdk.portability(Category.RUNNING)
+        assertEquals(1, report.getJSONObject("memberships").getInt("count"))
+        assertEquals("unavailable", report.getJSONObject("friends").getString("status"))
+    }
+
     @Test fun privacyAndWireFormat() = runBlocking {
         val calls = mutableListOf<String>()
         val did = "did:plc:abc"

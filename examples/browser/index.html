@@ -45,18 +45,16 @@
   <div id="guest" hidden>
     <label
       >Account provider or handle
-      <input id="pds" list="accounts" value="https://eurosky.social"
+      <input id="pds" list="accounts" value="https://id.vibemarket.pheise.de"
     /></label>
     <datalist id="accounts">
-      <option>https://eurosky.social</option>
       <option>https://id.vibemarket.pheise.de</option>
+      <option>https://eurosky.social</option>
       <option>https://bsky.social</option>
     </datalist>
     <button id="signin">Sign in</button>
     <button id="signup">Create account at selected provider</button>
-    <a href="https://portal.eurosky.tech/create-account"
-      >Get a Eurosky account</a
-    >
+    <a href="https://vibemarket.pheise.de/account">Get a Vibe ID</a>
     <h2>Start an Atmosphere Group</h2>
     <label
       >Group host
@@ -70,6 +68,18 @@
     <button id="create">Create group via OAuth</button>
   </div>
   <div id="member" hidden>
+    <h2>Find someone</h2>
+    <p>Search terms and handles go to the public Bluesky directory.</p>
+    <label>Name or handle <input id="query" /></label>
+    <button id="search">Search people</button>
+    <button id="resolve">Resolve exact handle</button>
+    <p>
+      <label>Selected DID <input id="person" placeholder="did:plc:…" /></label>
+      <button id="find">Check private contacts</button>
+      <button id="add">Add privately</button>
+    </p>
+    <h2>My library</h2>
+    <button id="report">Check running app portability</button>
     <button id="memberships">My public clubs</button>
     <button id="personal">Create personal Space</button>
     <button id="friends">My private friends</button>

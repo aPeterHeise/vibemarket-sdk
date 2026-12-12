@@ -113,6 +113,40 @@ async function decode<T>(response: Response): Promise<T> {
 }
 /** Bind a signed OAuth fetch handler or a test transport to one account. */
 export class VibeMarket {
+  searchPeople = searchPeople;
+  resolveHandle = resolveHandle;
+  async findFriend(subject: string) {
+    did(subject);
+    return (
+      await scan(
+        (c) => this.friends(c),
+        (r) => r.value.subject === subject,
+      )
+    ).found;
+  }
+  async findMembership(uri: string) {
+    return (
+      await scan(
+        (c) => this.memberships(c),
+        (r) => r.value.community === uri,
+      )
+    ).found;
+  }
+  async addFriendOnce(subject: string) {
+    if (subject === this.did) throw TypeError("Cannot add yourself");
+    return (await this.findFriend(subject)) ? null : this.addFriend(subject);
+  }
+  async joinOnce(uri: string) {
+    return (await this.findMembership(uri)) ? null : this.join(uri);
+  }
+  async portability(category: Category) {
+    return {
+      did: this.did,
+      friends: await check((c) => this.friends(c)),
+      memberships: await check((c) => this.memberships(c)),
+      activities: await check((c) => this.activities(category, c)),
+    };
+  }
   readonly did: string;
   readonly #send: Transport;
   constructor(account: string, send: Transport) {
@@ -407,5 +441,90 @@ export async function describe(host: string) {
     await fetch(origin(host) + "/xrpc/com.atproto.server.describeServer", {
       redirect: "error",
     }),
+  );
+}
+
+export type Actor = {
+  did: string;
+  handle: string;
+  displayName?: string;
+  avatar?: string;
+  description?: string;
+};
+export type SearchPage = { actors: Actor[]; cursor?: string };
+export type Recovery = {
+  status: "ok" | "denied" | "unavailable" | "partial";
+  count: number;
+};
+type Reader = (cursor?: string) => Promise<Page>;
+async function scan(read: Reader, match?: (record: Row) => boolean) {
+  const seen = new Set<string>();
+  let count = 0,
+    cursor: string | undefined;
+  for (let i = 0; i < 100; i++) {
+    const page = await read(cursor);
+    if (!Array.isArray(page.records)) throw Error("Invalid page");
+    const found = match && page.records.find(match);
+    count += page.records.length;
+    if (found || !page.cursor) return { count, found, partial: false };
+    if (seen.has(page.cursor)) break;
+    seen.add(page.cursor);
+    cursor = page.cursor;
+  }
+  if (match) throw Error("Incomplete lookup");
+  return { count, found: undefined, partial: true };
+}
+async function check(read: Reader): Promise<Recovery> {
+  try {
+    const { count, partial } = await scan(read);
+    return { count, status: partial ? "partial" : "ok" };
+  } catch (e) {
+    return {
+      count: 0,
+      status:
+        e instanceof VibeError && [401, 403].includes(e.status)
+          ? "denied"
+          : "unavailable",
+    };
+  }
+}
+export const publicIndex = "https://public.api.bsky.app";
+async function directory<T>(
+  index: string,
+  method: string,
+  params: Record<string, string>,
+) {
+  return decode<T>(
+    await fetch(
+      origin(index) + "/xrpc/" + method + "?" + new URLSearchParams(params),
+      { redirect: "error", credentials: "omit", referrerPolicy: "no-referrer" },
+    ),
+  );
+}
+export async function searchPeople(
+  query: string,
+  cursor?: string,
+  index = publicIndex,
+) {
+  const result = await directory<SearchPage>(
+    index,
+    "app.bsky.actor.searchActors",
+    { q: label(query), limit: "25", ...(cursor ? { cursor } : {}) },
+  );
+  for (const actor of result.actors) did(actor.did);
+  return result;
+}
+export async function resolveHandle(handle: string, index = publicIndex) {
+  const clean = label(handle).replace(/^@/, "").toLowerCase();
+  if (!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(clean))
+    throw TypeError("Expected a handle");
+  return did(
+    (
+      await directory<{ did: string }>(
+        index,
+        "com.atproto.identity.resolveHandle",
+        { handle: clean },
+      )
+    ).did,
   );
 }

@@ -258,7 +258,8 @@ public enum Providers {
   public static let bluesky = "https://bsky.social"
   public static let grain = "https://groups.grain.social"
   public static let atmosynth = "https://groups.atmosynth.at"
-  public static let privateScope = "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning"
+  public static let privateScope =
+    "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning"
   public static let groupScope =
     "atproto repo:org.atgrp.declaration space:de.pheise.vibemarket.board?manage=create&action=read"
 }
@@ -305,5 +306,109 @@ extension Client {
       "space.createRecord",
       ["repo": did, "space": space, "collection": value["$type"] as Any, "record": value])
     return try JSONDecoder().decode(Receipt.self, from: data)
+  }
+}
+
+public struct Actor: Decodable, Sendable {
+  public let did, handle: String
+  public let displayName, avatar, description: String?
+}
+public struct SearchPage: Decodable, Sendable {
+  public let actors: [Actor]
+  public let cursor: String?
+}
+public struct Recovery: Sendable {
+  public let status: String
+  public let count: Int
+}
+public struct Portability: Sendable {
+  public let did: String
+  public let friends, memberships, activities: Recovery
+}
+extension Client {
+  private func directory<T: Decodable>(
+    _ index: String, _ method: String, _ params: [String: String]
+  ) async throws -> T {
+    guard let url = URLComponents(string: index), url.scheme == "https", url.host?.isEmpty == false,
+      url.user == nil, url.password == nil, url.fragment == nil, url.query == nil,
+      ["", "/"].contains(url.path)
+    else { throw VibeError.invalidInput }
+    var parts = URLComponents()
+    parts.queryItems = params.map { URLQueryItem(name: $0.key, value: $0.value) }
+    let query = (parts.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B")
+    let data = try await Self.http(index.hasSuffix("/") ? String(index.dropLast()) : index)(
+      "/xrpc/" + method + "?" + query, nil)
+    return try JSONDecoder().decode(T.self, from: data)
+  }
+  public func searchPeople(
+    _ query: String, cursor: String? = nil, index: String = "https://public.api.bsky.app"
+  ) async throws -> SearchPage {
+    var params = ["q": try label(query), "limit": "25"]
+    params["cursor"] = cursor
+    let page: SearchPage = try await directory(index, "app.bsky.actor.searchActors", params)
+    for actor in page.actors { _ = try account(actor.did) }
+    return page
+  }
+  public func resolveHandle(_ handle: String, index: String = "https://public.api.bsky.app")
+    async throws -> String
+  {
+    var clean = try label(handle).lowercased()
+    if clean.first == "@" { clean.removeFirst() }
+    guard clean.range(of: "^([a-z0-9-]+[.])+[a-z][a-z0-9-]*$", options: .regularExpression) != nil
+    else { throw VibeError.invalidInput }
+    struct Identity: Decodable { let did: String }
+    let result: Identity = try await directory(
+      index, "com.atproto.identity.resolveHandle", ["handle": clean])
+    return try account(result.did)
+  }
+  private func scan(_ read: (String?) async throws -> Page, match: ((Row) -> Bool)? = nil)
+    async throws -> (Row?, Recovery)
+  {
+    var cursor: String?
+    var count = 0
+    var seen = Set<String>()
+    for _ in 0..<100 {
+      let page = try await read(cursor)
+      count += page.records.count
+      if let match, let found = page.records.first(where: match) {
+        return (found, Recovery(status: "ok", count: count))
+      }
+      guard let next = page.cursor, !next.isEmpty else {
+        return (nil, Recovery(status: "ok", count: count))
+      }
+      if !seen.insert(next).inserted { break }
+      cursor = next
+    }
+    if match != nil { throw VibeError.invalidResponse }
+    return (nil, Recovery(status: "partial", count: count))
+  }
+  public func findFriend(_ subject: String) async throws -> Row? {
+    _ = try account(subject)
+    return try await scan(friends(cursor:)) { $0.value.subject == subject }.0
+  }
+  public func findMembership(_ uri: String) async throws -> Row? {
+    try await scan(memberships(cursor:)) { $0.value.community == uri }.0
+  }
+  public func addFriendOnce(_ subject: String) async throws -> Receipt? {
+    guard subject != did else { throw VibeError.invalidInput }
+    if try await findFriend(subject) != nil { return nil }
+    return try await addFriend(subject)
+  }
+  public func joinOnce(_ uri: String) async throws -> Receipt? {
+    if try await findMembership(uri) != nil { return nil }
+    return try await join(uri)
+  }
+  private func report(_ read: (String?) async throws -> Page) async throws -> Recovery {
+    do { return try await scan(read).1 } catch VibeError.http(let status, _)
+      where [401, 403].contains(status)
+    { return Recovery(status: "denied", count: 0) } catch {
+      try Task.checkCancellation()
+      return Recovery(status: "unavailable", count: 0)
+    }
+  }
+  public func portability(_ category: Category) async throws -> Portability {
+    try await Portability(
+      did: did, friends: report(friends(cursor:)), memberships: report(memberships(cursor:)),
+      activities: report { try await activities(category, cursor: $0) })
   }
 }

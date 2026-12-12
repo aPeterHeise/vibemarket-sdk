@@ -94,6 +94,14 @@ try {
   assert.ok([400, 401, 403, 404].includes(denied.status));
   console.log("The PDS denied another account access to the private run.");
   const second = await signIn();
+  assert.ok(await second.findFriend(other.did));
+  assert.equal(await second.addFriendOnce(other.did), null);
+  assert.ok(await second.findMembership(club.uri));
+  assert.equal(await second.joinOnce(club.uri), null);
+  const report = await second.portability("running");
+  assert.equal(report.did, first.did);
+  for (const key of ["friends", "memberships", "activities"])
+    assert.deepEqual(report[key], { status: "ok", count: 1 });
   assert.equal(
     (await second.memberships()).records[0].value.community,
     club.uri,

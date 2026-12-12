@@ -178,9 +178,74 @@ class VibeMarket(val did: String, private val transport: Transport) {
     }
     suspend fun activities(category: Category, cursor: String? = null) = list(category.collection,cursor,true)
     suspend fun published(category: Category, cursor: String? = null) = list(category.collection,cursor)
+    private suspend fun directory(index: String, method: String, params: Map<String,String>): JSONObject {
+        val url = URI(index)
+        require(url.scheme == "https" && url.host != null && url.userInfo == null &&
+            url.path in listOf("", "/") && url.query == null && url.fragment == null)
+        val query = params.entries.joinToString("&") { it.key + "=" + URLEncoder.encode(it.value, "UTF-8") }
+        return http(index.trimEnd('/')).send("/xrpc/$method?$query", null)
+    }
+
+    suspend fun searchPeople(query: String, cursor: String? = null, index: String = Providers.PUBLIC_INDEX): JSONObject {
+        val params = mutableMapOf("q" to text(query), "limit" to "25")
+        if (!cursor.isNullOrEmpty()) params["cursor"] = cursor
+        val page = directory(index, "app.bsky.actor.searchActors", params)
+        val actors = page.getJSONArray("actors")
+        for (i in 0 until actors.length()) account(actors.getJSONObject(i).getString("did"))
+        return page
+    }
+
+    suspend fun resolveHandle(handle: String, index: String = Providers.PUBLIC_INDEX): String {
+        val clean = text(handle).removePrefix("@").lowercase()
+        require(clean.matches(Regex("([a-z0-9-]+[.])+[a-z][a-z0-9-]*")))
+        return account(directory(index, "com.atproto.identity.resolveHandle", mapOf("handle" to clean)).getString("did"))
+    }
+
+    private suspend fun scan(read: suspend (String?) -> JSONObject, match: ((JSONObject)->Boolean)? = null): JSONObject? {
+        var cursor: String? = null
+        var count = 0
+        val seen = mutableSetOf<String>()
+        for (i in 1..100) {
+            val page = read(cursor)
+            val rows = page.getJSONArray("records")
+            if (match != null) for (j in 0 until rows.length()) {
+                val row = rows.getJSONObject(j)
+                if (match(row.getJSONObject("value"))) return row
+            }
+            count += rows.length()
+            cursor = if (page.isNull("cursor")) null else page.getString("cursor")
+            if (cursor.isNullOrEmpty()) return if (match == null) JSONObject().put("status","ok").put("count",count) else null
+            if (!seen.add(cursor)) break
+        }
+        check(match == null) { "Incomplete lookup" }
+        return JSONObject().put("status","partial").put("count",count)
+    }
+
+    suspend fun findFriend(subject: String): JSONObject? {
+        account(subject)
+        return scan(::friends) { it.getString("subject") == subject }
+    }
+    suspend fun findMembership(uri: String) = scan(::memberships) { it.getString("community") == uri }
+    suspend fun addFriendOnce(subject: String): JSONObject? {
+        require(subject != did)
+        return if (findFriend(subject) == null) addFriend(subject) else null
+    }
+    suspend fun joinOnce(uri: String) = if (findMembership(uri) == null) join(uri) else null
+
+    private suspend fun report(read: suspend (String?) -> JSONObject): JSONObject = try {
+        requireNotNull(scan(read))
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        val denied = e is VibeError && e.status in listOf(401,403)
+        JSONObject().put("count",0).put("status", if (denied) "denied" else "unavailable")
+    }
+    suspend fun portability(category: Category) = JSONObject().put("did",did)
+        .put("friends", report(::friends)).put("memberships", report(::memberships))
+        .put("activities", report { activities(category,it) })
 }
 
 object Providers {
+    const val PUBLIC_INDEX = "https://public.api.bsky.app"
     const val EUROSKY = "https://eurosky.social"
     const val VIBE = "https://id.vibemarket.pheise.de"
     const val BLUESKY = "https://bsky.social"
