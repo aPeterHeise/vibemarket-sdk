@@ -1,6 +1,6 @@
 # Add VibeMarket to your app
 
-Use the [website prompt builder](https://vibemarket.pheise.de/#developers) to choose a language, category and providers. The generated prompt includes a private friends list, people search and membership recovery. Choose the smallest set of features your app needs.
+Use the [website prompt builder](https://vibemarket.pheise.de/#agent) to choose a language, category and providers. The generated prompt includes a private friends list, people search and membership recovery. Choose the smallest set of features your app needs. The [Kotlin guide](android.md#public-group-profiles) also covers anonymous group previews, member actions, moderated feeds and reviewed private shares.
 
 Paste the following into your coding agent from the root of your app. You can also save the instructions in your project’s agent guidance file.
 
@@ -25,10 +25,27 @@ Show operator, purpose, audience and preview. Require an active decision.
 Do not request privateScope or call openLibrary automatically. Never assume
 a collection filter limits reading. Do not mix public and private grants.
 Distinguish empty, partial, denied, missing Space and unavailable data.
-For an existing shared Space on Kotlin, follow docs/android.md. Configure
-trusted origins, request read access for the intended Space and explain
-that collection filters do not restrict read grants. Apply moderation before
-display, render visibleRecords and close the reader on session changes.
+For Kotlin apps with groups, follow docs/android.md. Use publicGroupProfile
+before sign-in. Pin the chosen host and trusted identity origins. Let the SDK
+handle anonymous credentials and signing. Show the name, description and join
+policy only on success. Clear stale data on denial or failure. Never retry
+private metadata using a personal session automatically.
+For participation, use the personal sharedSpaces session and session.group.
+Read status() before offering requestJoin(), confirm(), cancelJoinRequest()
+or leave() as separate user actions. Distinguish pending approval, missing
+confirmation, denied access and server errors. On CLEANUP_REQUIRED retry
+only removeConfirmation(). Never infer non-membership from a hidden Space.
+For an existing Kotlin group feed, explain Space-wide access before consent.
+Use openSharedSpace and moderatedRecords with app-selected collections and
+required label sources including members and content. Check status and
+authorErrors. Render only the latest visibleRecords. Hide the feed if
+moderation fails. Close the session on logout or account change.
+If private sharing is requested, let the user choose the exact destination.
+Use put and delete with a stable saved rkey and a SpaceWriteReview callback.
+Show the exact payload, account, audience and destination. Require confirmation
+each time. Keep dating profiles and sensitive personal data out of group Spaces.
+Test signed-out profiles, hidden metadata, untrusted hosts, changing takedowns
+and repeat writes with the same key using local fixtures.
 For contacts use a separate friend vault with list, saveContact and remove.
 Offer searchPeople only after explaining the external directory. Confirm
 the selected DID. A saved contact grants no access. Never silently migrate.
