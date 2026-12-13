@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 · 2026-12-13
+
+- Kotlin adds [signed-out group profiles](docs/android.md#public-group-profiles) with Grain as the default host. Private, incomplete and untrusted responses expose no profile.
+- Add typed [personal group actions](docs/android.md#group-participation) and separate admission, confirmation, cancellation and leave cleanup.
+- Read [moderated snapshots and edit private shares](docs/android.md#moderated-snapshots-and-private-writes) using app-selected collections, label sources and stable keys. The app supplies the confirmation UI.
+- No changes to the other language APIs or record schemas.
+
 ## 0.5.1 · 2026-12-13
 
 - Accept the reference PDS’s resolved Space authority only when it exactly matches the verified account DID. Use this release for OAuth vaults. v0.5.0 rejects that form of the grant.

@@ -6,7 +6,7 @@
 
 **An AT Protocol wrapper for portable app data, Atmosphere Groups and privacy controls.** Use the same identity and record formats across TypeScript, Kotlin, Swift, Java and Python. Connect an existing OAuth session or start in a browser. No VibeMarket API key required.
 
-[Quickstart](#quickstart) · [Privacy and consent](docs/privacy.md) · [Release packages and SHA256SUMS](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.1) · [API](docs/api.md) · [Agent prompt](docs/ai-integration.md)
+[Quickstart](#quickstart) · [Privacy and consent](docs/privacy.md) · [Release packages and SHA256SUMS](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.6.0) · [API](docs/api.md) · [Agent prompt](docs/ai-integration.md)
 
 ## What you can ship
 
@@ -15,15 +15,16 @@
 | Sign in across apps | Browser OAuth or a verified signed transport | A stable DID identifies an account. No automatic account linking. |
 | Bring back saved songs, listings or lessons | **Vault** in v0.5, one personal Space per data type | Required review before each operation and a matching OAuth grant. |
 | Save a contact | Friend vault | A private bookmark gives neither person access to the other's records. |
+| Show a group before sign-in | [Kotlin group profiles](docs/android.md#public-group-profiles) | Requires public metadata and the configured host. |
 | Create a community | [Atmosphere Groups](docs/providers.md) with a separate host and DID | Admission, public discovery and board access are separate. |
 | Publish an item | A separate publish grant with an exact preview | Public records can be copied. Dating and contacts stay private in Vault. |
 
 ## Quickstart
 
-Install the [release](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.1) and check its SHA256SUMS. For a browser app use an HTTPS client metadata document or develop on 127.0.0.1.
+Install the [release](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.6.0) and check its SHA256SUMS. For a browser app use an HTTPS client metadata document or develop on 127.0.0.1.
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.1/vibemarket-sdk-0.5.1.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.6.0/vibemarket-sdk-0.6.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 ```ts

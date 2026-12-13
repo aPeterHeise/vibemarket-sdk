@@ -10,7 +10,7 @@ A sentence and a fictional example are enough to start. You don’t need to know
 
 A schema describes the fields two apps agree to read. In AT Protocol that definition is called a **Lexicon**. Use the same collection in both apps. Store DIDs and record URIs because handles can change.
 
-All nine categories ship in [v0.5.1](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.1). The names below are fictional examples from the [app marketplace](https://vibemarket.pheise.de/#market).
+All nine categories ship in [v0.6.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.6.0). The names below are fictional examples from the [app marketplace](https://vibemarket.pheise.de/#market).
 
 | Category and example | Collection | Example input in JavaScript |
 | --- | --- | --- |

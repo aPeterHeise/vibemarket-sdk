@@ -24,7 +24,7 @@ internal fun validNsid(id: String): Boolean {
 
 internal fun validKey(id: String) = id != "." && id != ".." && id.matches(Regex("[a-zA-Z0-9._~:-]{1,512}"))
 
-private fun origin(value: String): String {
+internal fun origin(value: String): String {
     val url = URI(value)
     require(url.scheme == "https" && url.host != null && url.rawUserInfo == null &&
         url.rawQuery == null && url.rawFragment == null && url.rawPath in listOf("", "/") &&
@@ -34,13 +34,50 @@ private fun origin(value: String): String {
 
 internal typealias SpaceRequest = suspend (String, Map<String, String>, JSONObject?) -> JSONObject
 
+internal class SpaceNetwork(trustedOrigins: Set<String>, private val send: SpaceRequest) {
+    private val trusted = trustedOrigins.map(::origin).toSet()
+
+    private fun trustedOrigin(value: String) = origin(value).also {
+        if (it !in trusted) throw UntrustedOrigin()
+    }
+
+    internal suspend fun resolve(did: String): String {
+        require(validDid(did))
+        val url = if (plc.matches(did)) "https://plc.directory/$did"
+            else trustedOrigin("https://" + did.removePrefix("did:web:")) + "/.well-known/did.json"
+        val doc = send(url, emptyMap(), null)
+        require(doc.opt("id") == did)
+        val services = doc.getJSONArray("service")
+        val pds = (0 until services.length()).mapNotNull { services.optJSONObject(it) }.single {
+            it.opt("id") == "#atproto_pds" || it.opt("id") == "$did#atproto_pds"
+        }
+        require(pds.opt("type") == "AtprotoPersonalDataServer")
+        return trustedOrigin(pds.getString("serviceEndpoint"))
+    }
+
+    suspend fun grant(host: String, authority: String, space: String, delegation: String?): SpaceAccess {
+        val proof = withContext(Dispatchers.Default) { SpaceProof() }
+        val body = JSONObject().put("space", space).put("credentialKey", proof.did)
+            .put("delegationToken", delegation)
+        val token = send("$host/xrpc/com.atproto.space.authorizeSpaceSync", emptyMap(), body)
+            .getString("credential")
+        val grant = spaceClaims(token, "credential", authority, space)
+        require(grant.getJSONObject("cnf").opt("kid") == proof.did)
+        return SpaceAccess(this, authority, space, host, token, proof, grant.getLong("exp"))
+    }
+
+    suspend fun get(url: String, headers: Map<String, String>) = send(url, headers, null)
+}
+
+internal class UntrustedOrigin : Exception()
+
 /** One instance per signed login. Network requests outside the personal PDS never use Transport. */
 class SharedSpaceSession internal constructor(
-    private val sdk: VibeMarket,
+    internal val sdk: VibeMarket,
     trustedOrigins: Set<String>,
     private val send: SpaceRequest = { url, headers, body -> sendJson(url, headers, body) }
 ) : AutoCloseable {
-    private val trusted = trustedOrigins.map(::origin).toSet()
+    internal val network = SpaceNetwork(trustedOrigins, ::request)
     private val permits = Semaphore(4)
     private val active = mutableSetOf<Job>()
     @Volatile internal var closed = false
@@ -78,8 +115,6 @@ class SharedSpaceSession internal constructor(
         }
     }
 
-    private fun trustedOrigin(value: String) = origin(value).also { require(it in trusted) }
-
     internal suspend fun request(url: String, headers: Map<String, String>, body: JSONObject? = null) =
         permits.withPermit {
             currentCoroutineContext().ensureActive()
@@ -87,23 +122,9 @@ class SharedSpaceSession internal constructor(
             send(url, headers, body)
         }
 
-    internal suspend fun resolve(did: String): String {
-        require(validDid(did))
-        val url = if (plc.matches(did)) "https://plc.directory/$did"
-            else trustedOrigin("https://" + did.removePrefix("did:web:")) + "/.well-known/did.json"
-        val doc = request(url, emptyMap())
-        require(doc.opt("id") == did)
-        val services = doc.getJSONArray("service")
-        val pds = (0 until services.length()).mapNotNull { services.optJSONObject(it) }.single {
-            it.opt("id") == "#atproto_pds" || it.opt("id") == "$did#atproto_pds"
-        }
-        require(pds.opt("type") == "AtprotoPersonalDataServer")
-        return trustedOrigin(pds.getString("serviceEndpoint"))
-    }
-
-    internal suspend fun authorize(space: SharedSpace): SpaceAccess {
-        val host = resolve(space.authorityDid)
-        val proof = withContext(Dispatchers.Default) { SpaceProof() }
+    internal suspend fun authorize(space: SharedSpace, pinnedHost: String? = null): SpaceAccess {
+        val host = network.resolve(space.authorityDid)
+        if (pinnedHost != null && host != pinnedHost) throw UntrustedOrigin()
         val delegation = permits.withPermit {
             currentCoroutineContext().ensureActive()
             checkOpen()
@@ -111,19 +132,14 @@ class SharedSpaceSession internal constructor(
         }
         val claims = spaceClaims(delegation, "delegation", sdk.did, space.uri)
         require(claims.opt("aud") == space.authorityDid + "#atproto_pds")
-        val body = JSONObject().put("space", space.uri).put("credentialKey", proof.did)
-            .put("delegationToken", delegation)
-        val token = request("$host/xrpc/com.atproto.space.authorizeSpaceSync", emptyMap(), body)
-            .getString("credential")
-        val grant = spaceClaims(token, "credential", space.authorityDid, space.uri)
-        require(grant.getJSONObject("cnf").opt("kid") == proof.did)
-        return SpaceAccess(this, space, host, token, proof, grant.getLong("exp"))
+        return network.grant(host, space.authorityDid, space.uri, delegation)
     }
 }
 
 internal class SpaceAccess(
-    private val session: SharedSpaceSession,
-    private val space: SharedSpace,
+    private val network: SpaceNetwork,
+    private val authority: String,
+    private val space: String,
     private val authorityHost: String,
     private val credential: String,
     private val proof: SpaceProof,
@@ -131,18 +147,51 @@ internal class SpaceAccess(
 ) {
     private suspend fun read(host: String, audience: String, method: String, cursor: String?, repo: String? = null,
                              collection: String? = null): JSONObject {
-        val params = mapOf("space" to space.uri, "limit" to "100", "repo" to repo,
+        val params = mapOf("space" to space, "limit" to "100", "repo" to repo,
             "collection" to collection, "cursor" to cursor)
         val query = params.filterValues { it != null }.entries.joinToString("&") {
             it.key + "=" + URLEncoder.encode(it.value, "UTF-8")
         }
         check(Instant.now().epochSecond < expires)
-        return session.request("$host/xrpc/com.atproto.space.$method?$query", proof.headers(credential, audience))
+        return network.get("$host/xrpc/com.atproto.space.$method?$query", proof.headers(credential, audience))
     }
 
     suspend fun records(did: String, collection: String?, cursor: String?): JSONObject {
-        val host = if (did == space.authorityDid) authorityHost else session.resolve(did)
+        val host = if (did == authority) authorityHost else network.resolve(did)
         return read(host, did, "listRecords", cursor, did, collection)
+    }
+
+    // Keep only requested keys, even when a host returns the entire group roster.
+    // A conflicting duplicate or incomplete lookup cannot establish access or privacy.
+    suspend fun authorityValues(keys: Map<String, String>): Map<String, JSONObject> {
+        val fields = mutableMapOf<String, JSONObject>()
+        val seen = mutableSetOf<String>()
+        var cursor: String? = null
+        do {
+            currentCoroutineContext().ensureActive()
+            val page = records(authority, keys.keys.singleOrNull(), cursor)
+            val rows = page.getJSONArray("records")
+            require(rows.length() <= 100)
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                val type = row.get("collection") as String
+                val rkey = keys[type] ?: continue
+                require(row.opt("rkey") is String)
+                if (row.opt("rkey") != rkey) continue
+                require(type !in fields)
+                require(!row.has("repo") || row.opt("repo") == authority)
+                require(!row.has("space") || row.opt("space") == space)
+                require(!row.has("uri") || row.opt("uri") == "$space/$authority/$type/$rkey")
+                val value = row.getJSONObject("value")
+                require(value.opt("\$type") == type)
+                fields[type] = value
+            }
+            cursor = page.cursor()
+            if (cursor != null && (!seen.add(cursor) || seen.size >= 100))
+                throw IncompleteSource(LibraryStatus.PARTIAL)
+        } while (cursor != null)
+
+        return fields
     }
 
     // Consume metadata through the last page before contacting writers. A later removal wins.
@@ -151,7 +200,7 @@ internal class SpaceAccess(
         val seen = mutableSetOf<String>()
         var cursor: String? = null
         repeat(100) {
-            val response = read(authorityHost, space.authorityDid, "listWriters", cursor)
+            val response = read(authorityHost, authority, "listWriters", cursor)
             val rows = response.getJSONArray("repos")
             require(rows.length() <= 100)
             for (i in 0 until rows.length()) {

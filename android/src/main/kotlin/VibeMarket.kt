@@ -107,7 +107,9 @@ internal suspend fun sendJson(url: String, headers: Map<String, String>, body: J
                 val error = runCatching { conn.errorStream?.jsonText(minOf(limit, 65536)) }.getOrNull()
                 throw VibeError(status, runCatching { JSONObject(error ?: "{}").getString("error") }.getOrDefault("RequestFailed"))
             }
-            JSONObject(conn.inputStream.jsonText(limit))
+            val json = conn.inputStream.jsonText(limit)
+            val emptyAllowed = url.endsWith("/org.atgrp.cancelJoinRequest") || url.endsWith("/org.atgrp.leaveGroup")
+            if (emptyAllowed && body != null && json.isBlank()) JSONObject() else JSONObject(json)
         } finally { conn.disconnect() }
     }
 
@@ -127,8 +129,8 @@ class VibeMarket(val did: String, private val transport: Transport) {
     }
 
     val privateSpace get() = "at:space/$did/$PERSONAL/self"
-    private suspend fun post(method: String, data: JSONObject) = transport.send("/xrpc/com.atproto.$method",data)
-    private suspend fun get(method: String, data: JSONObject): JSONObject {
+    internal suspend fun post(method: String, data: JSONObject) = transport.send("/xrpc/com.atproto.$method",data)
+    internal suspend fun get(method: String, data: JSONObject): JSONObject {
         val query = data.keys().asSequence().joinToString("&") { it+"="+URLEncoder.encode(data.getString(it),"UTF-8") }
         return transport.send("/xrpc/com.atproto.$method?$query",null)
     }

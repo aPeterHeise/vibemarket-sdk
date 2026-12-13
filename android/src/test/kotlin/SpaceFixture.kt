@@ -88,6 +88,10 @@ internal class SpaceFixture : AutoCloseable {
     var transformDocument: (JSONObject) -> JSONObject = { it }
     var beforeSend: suspend (String) -> Unit = {}
     var badKey = false
+    var guest = false
+    var personal: (String, JSONObject?) -> JSONObject = { path, _ -> error("Unexpected $path") }
+    var service: (String, String, JSONObject) -> JSONObject = { path, _, _ -> error("Unexpected $path") }
+    var serviceDid = A
 
     private val servers = (hosts.values + "plc.directory" + "personal").associateWith { host ->
         HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
@@ -108,6 +112,10 @@ internal class SpaceFixture : AutoCloseable {
     }
 
     private fun HttpExchange.respond(status: Int, json: JSONObject) {
+        if (status == 200 && requestURI.path in setOf("/xrpc/org.atgrp.cancelJoinRequest", "/xrpc/org.atgrp.leaveGroup")) {
+            sendResponseHeaders(204, -1)
+            return
+        }
         val bytes = json.toString().toByteArray()
         sendResponseHeaders(status, bytes.size.toLong())
         responseBody.use { it.write(bytes) }
@@ -137,13 +145,25 @@ internal class SpaceFixture : AutoCloseable {
                 .put("serviceEndpoint", "https://" + hosts.getValue(did))
             return transformDocument(JSONObject().put("id", did).put("service", JSONArray().put(service)))
         }
+        if (path.endsWith(".describeServer")) {
+            assertNull(auth)
+            return JSONObject().put("did", serviceDid)
+        }
+        if (path.startsWith("/xrpc/org.atgrp.")) {
+            assertEquals(hosts[A], host)
+            assertEquals("POST", exchange.requestMethod)
+            return service(path, auth, JSONObject(exchange.requestBody.bufferedReader().readText()))
+        }
         if (path == "/xrpc/com.atproto.space.authorizeSpaceSync") {
             calls.add("authorize")
             assertEquals(hosts[A], host)
             assertNull(auth)
             assertEquals("POST", exchange.requestMethod)
             val body = JSONObject(exchange.requestBody.bufferedReader().readText())
-            assertEquals(setOf("space", "credentialKey", "delegationToken"), body.keySet())
+            if (guest) {
+                assertEquals(setOf("space", "credentialKey"), body.keySet())
+                assertEquals("at:space/$A/org.atgrp.meta/self", body.get("space"))
+            } else assertEquals(setOf("space", "credentialKey", "delegationToken"), body.keySet())
             val key = body.getString("credentialKey")
             assertTrue(key.startsWith("did:key:zDna"))
             authorizationError?.let { throw it }
@@ -164,17 +184,31 @@ internal class SpaceFixture : AutoCloseable {
         return recordPage(did, params.getValue("space"), params["collection"], params["cursor"])
     }
 
+    private fun local(host: String) = "http://127.0.0.1:" + servers.getValue(host).address.port
+
+    private suspend fun send(url: String, headers: Map<String, String>, body: JSONObject?): JSONObject {
+        beforeSend(url)
+        val uri = URI(url)
+        return sendJson(local(uri.host) + url.removePrefix("https://" + uri.host), headers, body)
+    }
+
+    suspend fun profile(did: String = A, host: String = "https://group.example.com"): GroupProfileResult {
+        guest = true
+        return readGroupProfile(did, host, setOf("https://group.example.com")) { url, headers, body ->
+            val route = if (host == Providers.GRAIN) url.replace(Providers.GRAIN, "https://group.example.com") else url
+            send(route, headers, body)
+        }
+    }
+
     fun session(did: String = USER): SharedSpaceSession {
-        fun local(host: String) = "http://127.0.0.1:" + servers.getValue(host).address.port
         val client = VibeMarket(did) { path, body ->
-            assertNull(body)
-            sendJson(local("personal") + path, mapOf("Authorization" to "DPoP fixture-$did"), null)
+            if (!path.contains("getDelegationToken")) personal(path, body)
+            else {
+                assertNull(body)
+                sendJson(local("personal") + path, mapOf("Authorization" to "DPoP fixture-$did"), null)
+            }
         }
-        return SharedSpaceSession(client, hosts.values.map { "https://$it" }.toSet()) { url, headers, body ->
-            beforeSend(url)
-            val uri = URI(url)
-            sendJson(local(uri.host) + url.removePrefix("https://" + uri.host), headers, body)
-        }
+        return SharedSpaceSession(client, hosts.values.map { "https://$it" }.toSet(), ::send)
     }
 
     override fun close() {

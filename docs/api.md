@@ -1,6 +1,6 @@
 # API field guide
 
-For new features use [Vault](privacy.md) for a dedicated personal Space and a required action review. The direct client below has no built-in review step.
+For new features use [Vault](privacy.md) for a dedicated personal Space and a required action review. The direct Kotlin Space put and delete calls also require review. Older direct calls leave review to the app.
 
 Method names below use TypeScript spelling. Python uses snake_case and takes the activity kind plus keyword fields. Swift and the JVM clients use Activity cases or classes.
 
@@ -9,6 +9,10 @@ Method names below use TypeScript spelling. Python uses snake_case and takes the
 | [Search people](people.md) | searchPeople(query, cursor?, index?), resolveHandle(handle, index?) | Public directory |
 | [Open a personal library](people.md#1-open-the-library) | openLibrary(category), then page.next() on demand | Read-only, session-bound |
 | [Read an existing shared Space](android.md#read-a-shared-space) (Kotlin v0.4.0) | sharedSpaces(trustedOrigins), openSharedSpace(authorityDid, spaceType, key), records(collections, authorDid?, moderation), next(), retry() | Read-only, across authorized writers |
+| [Show a public group](android.md#public-group-profiles) (Kotlin 0.6) | publicGroupProfile(groupDid, host) | Anonymous, public metadata only |
+| [Participate in a group](android.md#group-participation) (Kotlin 0.6) | session.group(groupDid), status(), requestJoin(), confirm(), cancelJoinRequest(), leave() | Personal session and host service auth |
+| [Read all pages](android.md#moderated-snapshots-and-private-writes) (Kotlin 0.6) | allRecords(collections), moderatedRecords(collections, sources) | Latest visible snapshot |
+| [Edit a private share](android.md#moderated-snapshots-and-private-writes) (Kotlin 0.6) | space.put(collection, rkey, record, review), space.delete(collection, rkey, review) | Reviewed, personal writer repo in the selected Space |
 | Check app portability | portability(category) | Read-only, per collection |
 | Look up a contact | findFriend(did), addFriendOnce(did) | Personal |
 | Check a club | findMembership(communityUri), joinOnce(communityUri) | Public repository |

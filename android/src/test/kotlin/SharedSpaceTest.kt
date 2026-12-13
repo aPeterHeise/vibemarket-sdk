@@ -275,7 +275,7 @@ class SharedSpaceTest {
         calls.clear()
         recordPage = { _, _, _, _ -> throw VibeError(403, "Denied") }
         val unavailable = clubFeed(s, A, BOARD)
-        assertEquals(LibraryStatus.UNAVAILABLE, unavailable.status)
+        assertEquals(LibraryStatus.DENIED, unavailable.status)
         assertTrue(unavailable.visibleRecords.isEmpty())
         assertFalse("writers" in calls)
     }

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vibemarket"
-version = "0.5.1"
+version = "0.6.0"
 license = "MIT"
 description = "Portable social features for AT Protocol apps"
 requires-python = ">=3.10"

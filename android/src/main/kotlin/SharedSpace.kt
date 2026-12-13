@@ -59,12 +59,13 @@ class SpacePage internal constructor(
     suspend fun retry() = if (canRetry) reader.advance(this, true) else null
 }
 
-private fun Exception.status(): LibraryStatus = when {
+internal fun Exception.status(): LibraryStatus = when {
     this is CancellationException -> throw this
+    this is IncompleteSource -> status
     this is IncompleteWriters -> LibraryStatus.PARTIAL
     this !is VibeError -> LibraryStatus.UNAVAILABLE
     status == 401 || status == 403 || code in setOf(
-        "AccountNotAuthorized", "AppNotAuthorized", "NotAuthorized", "RepoTakendown", "RepoDeactivated", "RepoSuspended"
+        "ScopeMissing", "JoinClosed", "AccountNotAuthorized", "AppNotAuthorized", "NotAuthorized", "RepoTakendown", "RepoDeactivated", "RepoSuspended"
     ) ->
         LibraryStatus.DENIED
     code == "SpaceNotFound" -> LibraryStatus.MISSING_SPACE

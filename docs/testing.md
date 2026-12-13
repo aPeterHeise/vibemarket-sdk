@@ -38,3 +38,7 @@ These request counts are asserted in [SharedSpaceTest](../android/src/test/kotli
 | One of those authors blocked | 4 | 6 | 1 | 3 | 14 |
 
 When one of two authors fails, retrying fetches one author page and leaves the successful author’s record request count at one. Fresh checks can cost more requests than a cached credential. Additional writer pages, label pages and OAuth refreshes change these totals.
+
+## Kotlin group and private write fixtures
+
+Run `android/gradlew -p android :test --tests '*GroupTest' --tests '*SpaceActionsTest'`. [GroupTest](../android/src/test/kotlin/GroupTest.kt) routes a synthetic Grain profile to the loopback verifier. It checks signed pagination without delegation, private and disallowed hosts, credential binding, the two sides of membership and recovery after a failed leave cleanup. [SpaceActionsTest](../android/src/test/kotlin/SpaceActionsTest.kt) covers changing label sources, cross-session isolation, policy checks and reviewed updates at stable addresses. These tests make no live group calls.

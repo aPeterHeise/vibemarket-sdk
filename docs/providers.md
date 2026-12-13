@@ -94,7 +94,7 @@ if (result.status === "admitted") {
 }
 ```
 
-The browser helper proxies the request through the personal PDS and writes confirmation on admission. Pending requests require approval. If confirmation failed after admission, retry `confirmJoin(groupDid)`. This helper does not redeem invites. Other SDKs expose the group creation OAuth hook, declaration, board creation and public board write. Use your host's UI for admission there.
+The browser helper proxies the request through the personal PDS and writes confirmation on admission. Pending requests require approval. If confirmation failed after admission, retry `confirmJoin(groupDid)`. This helper does not redeem invites. Kotlin 0.6.0 supports [anonymous profiles](android.md#public-group-profiles) and [personal participation](android.md#group-participation) with separate confirmation. The other native and server SDKs expose the group creation OAuth hook, declaration, board creation and public board write. Use your host's UI for admission there.
 
 ## Read an existing shared Space
 
