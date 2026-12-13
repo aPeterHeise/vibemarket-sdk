@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 · 2026-12-13
+
+- Update Kotlin to 2.5.0, coroutines to 1.11.0, JetBrains annotations to 26.1.0 and org.json to 20260814. The Kotlin JAR keeps 2.2 metadata for existing apps. See [Android setup](docs/android.md).
+- Build with Gradle 9.9.4 and setuptools 84.2.1 or later. Run JVM tests with JUnit 6.1.3 and refresh the GitHub Actions workflow.
+- Update the local PDS demo’s AWS SDK and Nodemailer dependencies. The [Zod advisory](SECURITY.md) still applies to AT Protocol dependencies. Public APIs and schemas are unchanged.
+
 ## 0.4.0 · 2026-12-13
 
 - Kotlin can [read an existing shared Space](docs/android.md#read-a-shared-space) across account servers. Pages retain author identities, expose partial failures and retry failed sources. Close the reader on every logout or session change.

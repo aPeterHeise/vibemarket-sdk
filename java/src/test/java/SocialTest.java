@@ -1,9 +1,9 @@
 import de.pheise.vibemarket.*;
 import org.json.JSONObject;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class SocialTest {
     @Test public void marketplaceRecords() {
