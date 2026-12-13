@@ -8,7 +8,7 @@
 
 **New app. Same people.** Build a running club in one app and pick it up in another. People sign in again with their existing identity and decide what to share. Compatible apps read the same records from the user's Personal Data Server (PDS).
 
-[Create an account with Vibe ID](https://vibemarket.pheise.de/account) · [Download v0.2.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.2.0) · [Copy the agent prompt](docs/ai-integration.md) · [Choose providers](docs/providers.md) · [App market](https://vibemarket.pheise.de)
+[Create an account with Vibe ID](https://vibemarket.pheise.de/account) · [Download v0.3.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.3.0) · [Copy the agent prompt](docs/ai-integration.md) · [Choose providers](docs/providers.md) · [App market](https://vibemarket.pheise.de)
 
 Developer preview · MIT · No VibeMarket API key or hosting subscription required.
 
@@ -38,7 +38,9 @@ Already have an account? Enter your handle. [Eurosky, Bluesky and self-hosted pr
 
 ## Supported schemas
 
-[Running](lexicons/for-my/activity.json) · [Meetup](lexicons/meetup.json) · [Music](lexicons/music.json) · [Gaming](lexicons/gaming.json) · [Learning](lexicons/learning.json) · [Dating](lexicons/dating.json)
+[Running](lexicons/for-my/activity.json) · [Meetup](lexicons/meetup.json) · [Music](lexicons/music.json) · [Gaming](lexicons/gaming.json) · [Learning](lexicons/learning.json) · [Dating](lexicons/dating.json) · [Secondhand](lexicons/secondhand.json) · [Photography](lexicons/photography.json) · [Football](lexicons/football.json)
+
+[Match each marketplace example to a schema](docs/schemas.md). All nine work across the five SDKs.
 
 Missing your category? [Suggest a schema](https://github.com/aPeterHeise/vibemarket-sdk/issues/new?template=schema.md) or [see a short example](docs/schemas.md#propose-a-schema). No code required.
 
@@ -53,8 +55,11 @@ Missing your category? [Suggest a schema](https://github.com/aPeterHeise/vibemar
 | Gaming | Game and mode | Private save or explicit public session |
 | Learning | Topic and minutes | Private save or explicit public session |
 | Dating | Introduction and interest | Private only |
+| Secondhand | Item, condition and price in euro cents | Private save or explicit public listing |
+| Photography | Theme and prompt | Private save or explicit public challenge |
+| Football | Team and competition | Private save or explicit public favourite |
 
-[View examples and collection IDs](docs/schemas.md). Running uses the for-my.space beta. The other five schemas are VibeMarket proposals. Shared records include [private friends](lexicons/friend.json), [personal Spaces](lexicons/personal.json), [clubs](lexicons/community.json), [memberships](lexicons/membership.json) and [public boards](lexicons/board.json).
+[View examples and collection IDs](docs/schemas.md). Running uses the for-my.space beta. The other eight schemas are VibeMarket proposals. Shared records include [private friends](lexicons/friend.json), [personal Spaces](lexicons/personal.json), [clubs](lexicons/community.json), [memberships](lexicons/membership.json) and [public boards](lexicons/board.json).
 
 </details>
 
@@ -73,7 +78,7 @@ Use OAuth in user-facing apps. Outside the browser, bring your platform's OAuth 
 ## First integration
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.2.0/vibemarket-sdk-0.2.0.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.3.0/vibemarket-sdk-0.3.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 In a browser module on `http://127.0.0.1`, with a button named `login`:
@@ -103,17 +108,21 @@ await sdk.createPrivateSpace()
 await sdk.save({ kind: "running", day: "2026-06-30", meters: 5000, seconds: 1500 })
 
 // App B, after a fresh sign-in and consent with the same DID
-const clubs = await sdk.memberships()
-const runs = await sdk.activities("running")
+const library = await sdk.openLibrary("running")
+if (library.activities.status === "ok") {
+  const runs = library.activities.records
+  // On "Load more", call library.activities.next?.() and append the new rows.
+}
 ```
 
 For a group with its **own DID, roles and group host**, use [Atmosphere Groups](docs/providers.md). The lightweight public club above is a pair of open records. It represents a voluntary affiliation and cannot enforce admission.
+
+[Open a library](docs/people.md#1-open-the-library) to display records after sign-in. It reads one page each of memberships, friends and activities. Each list has a status and its own continuation. Keep `portability` for count-only checks.
 
 ## Find people and recover a community
 
 ```ts
 const page = await sdk.searchPeople("Mira")
-const report = await sdk.portability("running")
 const membership = await sdk.findMembership(clubUri)
 
 // Call only after the user picks a search result and confirms
@@ -126,7 +135,7 @@ const saveContact = (did: string) => sdk.addFriendOnce(did)
 
 - **Identity** uses the DID. A handle can change. People must consent in each app. The SDK cannot transfer existing email users or enroll people silently.
 - **Friends** are a personal address book. Public follows use Bluesky's existing graph. Neither implies mutual acceptance.
-- **Activities** use [six schemas](docs/schemas.md). Runs use the community's for-my.space beta. GPS, biometrics and exact start times are omitted. Dating profiles have no public helper.
+- **Activities** use [nine schemas](docs/schemas.md). Runs use the community's for-my.space beta. GPS, biometrics and exact start times are omitted. Dating profiles have no public helper.
 - **Community** data can live in public repositories or an independent Atmosphere Group. Indexing all members, moderation operations, real-time aggregation and billing require separate infrastructure.
 
 ## Build with an agent

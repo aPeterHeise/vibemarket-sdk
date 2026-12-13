@@ -1,13 +1,19 @@
 const ns = "de.pheise.vibemarket.";
 const personal = ns + "personal";
 const policy = "com.atproto.personalspace.policy";
-export const collections = {
+const activityCollections = {
   running: "space.for-my.activity",
   meetup: ns + "meetup",
   dating: ns + "dating",
   music: ns + "music",
   gaming: ns + "gaming",
   learning: ns + "learning",
+  secondhand: ns + "secondhand",
+  photography: ns + "photography",
+  football: ns + "football",
+} as const satisfies Record<Category, string>;
+export const collections = {
+  ...activityCollections,
   community: ns + "community",
   membership: ns + "membership",
   friend: ns + "friend",
@@ -19,7 +25,10 @@ export type Activity =
   | { kind: "meetup"; title: string; startsAt: string }
   | { kind: "music"; artist: string; track: string }
   | { kind: "gaming"; game: string; mode: string }
-  | { kind: "learning"; topic: string; minutes: number };
+  | { kind: "learning"; topic: string; minutes: number }
+  | { kind: "secondhand"; item: string; condition: string; euroCents: number }
+  | { kind: "photography"; theme: string; prompt: string }
+  | { kind: "football"; team: string; competition: string };
 export type Category = Activity["kind"];
 export type PublicActivity = Exclude<Activity, { kind: "dating" }>;
 export type Receipt = { uri: string; cid: string };
@@ -83,6 +92,29 @@ export function encodeActivity(a: Activity) {
         movingTime: positive(a.seconds),
       };
     }
+    case "secondhand":
+      if (
+        !Number.isInteger(a.euroCents) ||
+        a.euroCents < 0 ||
+        a.euroCents > 2147483647
+      )
+        throw new RangeError(
+          "Expected a non-negative 32-bit price in euro cents",
+        );
+      return {
+        ...meta,
+        item: label(a.item),
+        condition: label(a.condition),
+        euroCents: a.euroCents,
+      };
+    case "photography":
+      return { ...meta, theme: label(a.theme), prompt: label(a.prompt) };
+    case "football":
+      return {
+        ...meta,
+        team: label(a.team),
+        competition: label(a.competition),
+      };
     case "music":
       return { ...meta, artist: label(a.artist), track: label(a.track) };
     case "dating":
@@ -138,6 +170,15 @@ export class VibeMarket {
   }
   async joinOnce(uri: string) {
     return (await this.findMembership(uri)) ? null : this.join(uri);
+  }
+  /** Read just the first page of each list, with independent session-bound continuations. */
+  async openLibrary(category: Category): Promise<PersonalLibrary> {
+    return {
+      did: this.did,
+      memberships: await libraryPage((c) => this.memberships(c), "community"),
+      friends: await libraryPage((c) => this.friends(c), "subject"),
+      activities: await libraryPage((c) => this.activities(category, c)),
+    };
   }
   async portability(category: Category) {
     return {
@@ -336,9 +377,8 @@ export class VibeMarket {
   }
   publishSpace(name: string, category: Category) {
     if (
-      !["running", "dating", "music", "meetup", "learning", "gaming"].includes(
-        category,
-      )
+      typeof category !== "string" ||
+      !Object.hasOwn(activityCollections, category)
     )
       throw new TypeError("Invalid category");
     const r = {
@@ -421,6 +461,13 @@ export const groupHosts = {
   grain: "https://groups.grain.social",
   atmosynth: "https://groups.atmosynth.at",
 } as const;
+export const privateScope =
+  "space:" +
+  personal +
+  "?manage=create" +
+  [collections.friend, ...Object.values(activityCollections)]
+    .map((collection) => "&collection=" + collection)
+    .join("");
 export const groupScope =
   "atproto repo:org.atgrp.declaration space:de.pheise.vibemarket.board?manage=create&action=read";
 export const participationScope =
@@ -457,6 +504,70 @@ export type Recovery = {
   count: number;
 };
 type Reader = (cursor?: string) => Promise<Page>;
+export type LibraryPage = {
+  status: Recovery["status"] | "missingSpace";
+  records: Row[];
+  next?: () => Promise<LibraryPage>;
+};
+export type PersonalLibrary = {
+  did: string;
+  memberships: LibraryPage;
+  friends: LibraryPage;
+  activities: LibraryPage;
+};
+async function libraryPage(
+  read: Reader,
+  field?: "subject" | "community",
+  cursor?: string,
+  cursors = new Set<string>(),
+  identities = new Set<string>(),
+): Promise<LibraryPage> {
+  let page: Page;
+  try {
+    page = await read(cursor);
+    if (!Array.isArray(page?.records)) throw Error("Invalid page");
+  } catch (e) {
+    if (e instanceof Error && e.name === "AbortError") throw e;
+    if (e instanceof VibeError) {
+      if ([401, 403].includes(e.status))
+        return { status: "denied", records: [] };
+      if (field !== "community" && e.code === "SpaceNotFound")
+        return { status: "missingSpace", records: [] };
+    }
+    return { status: "unavailable", records: [] };
+  }
+  const records: Row[] = [];
+  const seen = new Set(identities);
+  const next = page.cursor;
+  let partial = next != null && (typeof next !== "string" || cursors.has(next));
+  for (const row of page.records) {
+    const value = row?.value;
+    const id = field
+      ? value?.[field]
+      : row?.rkey ||
+        (typeof row?.uri === "string" && row.uri.split("/").at(-1));
+    if (
+      !value ||
+      typeof value !== "object" ||
+      Array.isArray(value) ||
+      typeof id !== "string" ||
+      !id.trim()
+    ) {
+      partial = true;
+      continue;
+    }
+    if (!seen.has(id)) records.push(row);
+    seen.add(id);
+  }
+  if (partial) return { status: "partial", records };
+  if (!next) return { status: "ok", records };
+  return {
+    status: "ok",
+    records,
+    next: () =>
+      libraryPage(read, field, next, new Set(cursors).add(next), seen),
+  };
+}
 async function scan(read: Reader, match?: (record: Row) => boolean) {
   const seen = new Set<string>();
   let count = 0,

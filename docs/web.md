@@ -7,7 +7,7 @@
 ## 1. Install in your app
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.2.0/vibemarket-sdk-0.2.0.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.3.0/vibemarket-sdk-0.3.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 This is ESM. The core works without the browser OAuth peer. Import the browser module only on the client. A bundler such as Vite resolves the package imports.
@@ -73,5 +73,24 @@ Serve OAuth metadata as application/json at an HTTPS URL under your own origin. 
 ```
 
 Check [AT Protocol OAuth](https://atproto.com/guides/about-oauth) and [security notes](../SECURITY.md) before shipping. Dispose the client on teardown in a single-page app. Use a single instance per screen.
+
+## Open a library
+
+For a screen showing all three lists after OAuth, use this in place of the membership loop above.
+
+```ts
+const library = await sdk.openLibrary("running")
+let runs = library.activities
+async function moreRuns() {
+  const page = await runs.next?.()
+  if (!page) return
+  runs = page
+  return page
+}
+```
+
+Display the first records immediately. A later button click can call `moreRuns()` to get only the new rows and the latest status.
+
+See [page statuses and privacy](people.md#1-open-the-library) and [all nine schemas](schemas.md).
 
 **Next** · [Find people, add friends and recover memberships](people.md).

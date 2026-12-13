@@ -22,7 +22,8 @@ private fun record(type: String) = JSONObject().put(TYPE, type).put("createdAt",
 
 enum class Category(val collection: String) {
     RUNNING("space.for-my.activity"), DATING(NS+"dating"), MEETUP(NS+"meetup"),
-    GAMING(NS+"gaming"), LEARNING(NS+"learning"), MUSIC(NS+"music")
+    GAMING(NS+"gaming"), LEARNING(NS+"learning"), MUSIC(NS+"music"),
+    SECONDHAND(NS+"secondhand"), PHOTOGRAPHY(NS+"photography"), FOOTBALL(NS+"football")
 }
 sealed class Activity(val kind: Category) {
     data class Run(val meters: Int, val seconds: Int, val day: LocalDate): Activity(Category.RUNNING)
@@ -31,6 +32,10 @@ sealed class Activity(val kind: Category) {
     data class Game(val game: String, val mode: String): Activity(Category.GAMING)
     data class Lesson(val topic: String, val minutes: Int): Activity(Category.LEARNING)
     data class Song(val artist: String, val track: String): Activity(Category.MUSIC)
+
+    data class Listing(val item: String, val condition: String, val euroCents: Int): Activity(Category.SECONDHAND)
+    data class PhotoChallenge(val theme: String, val prompt: String): Activity(Category.PHOTOGRAPHY)
+    data class TeamFollow(val team: String, val competition: String): Activity(Category.FOOTBALL)
 
     fun encode(): JSONObject = record(kind.collection).apply {
         when (val item = this@Activity) {
@@ -45,6 +50,12 @@ sealed class Activity(val kind: Category) {
             is Meetup -> put("title", text(item.title)).put("startsAt", item.startsAt.toString())
             is Game -> put("game", text(item.game)).put("mode", text(item.mode))
             is Lesson -> put("topic", text(item.topic)).put("minutes", positive(item.minutes))
+            is Listing -> {
+                require(item.euroCents >= 0)
+                put("item", text(item.item)).put("condition", text(item.condition)).put("euroCents", item.euroCents)
+            }
+            is PhotoChallenge -> put("theme", text(item.theme)).put("prompt", text(item.prompt))
+            is TeamFollow -> put("team", text(item.team)).put("competition", text(item.competition))
             is Song -> put("artist", text(item.artist)).put("track", text(item.track))
         }
     }
@@ -239,6 +250,13 @@ class VibeMarket(val did: String, private val transport: Transport) {
         val denied = e is VibeError && e.status in listOf(401,403)
         JSONObject().put("count",0).put("status", if (denied) "denied" else "unavailable")
     }
+    suspend fun openLibrary(category: Category) = PersonalLibrary(
+        did,
+        libraryPage(::memberships, "community"),
+        libraryPage(::friends, "subject"),
+        libraryPage({ activities(category, it) })
+    )
+
     suspend fun portability(category: Category) = JSONObject().put("did",did)
         .put("friends", report(::friends)).put("memberships", report(::memberships))
         .put("activities", report { activities(category,it) })
@@ -251,7 +269,7 @@ object Providers {
     const val BLUESKY = "https://bsky.social"
     const val GRAIN = "https://groups.grain.social"
     const val ATMOSYNTH = "https://groups.atmosynth.at"
-    const val PRIVATE_SCOPE = "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning"
+    const val PRIVATE_SCOPE = "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning&collection=de.pheise.vibemarket.secondhand&collection=de.pheise.vibemarket.photography&collection=de.pheise.vibemarket.football"
     const val GROUP_SCOPE = "atproto repo:org.atgrp.declaration space:de.pheise.vibemarket.board?manage=create&action=read"
 
     /** The OAuth callback returns a signed session for the newly created group. */

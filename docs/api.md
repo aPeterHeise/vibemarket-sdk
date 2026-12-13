@@ -5,6 +5,7 @@ Method names below use TypeScript spelling. Python uses snake_case and takes the
 | Intent | Call | Visibility |
 | --- | --- | --- |
 | [Search people](people.md) | searchPeople(query, cursor?, index?), resolveHandle(handle, index?) | Public directory |
+| [Open a personal library](people.md#1-open-the-library) | openLibrary(category), then page.next() on demand | Read-only, session-bound |
 | Check app portability | portability(category) | Read-only, per collection |
 | Look up a contact | findFriend(did), addFriendOnce(did) | Personal |
 | Check a club | findMembership(communityUri), joinOnce(communityUri) | Public repository |
@@ -21,6 +22,7 @@ Method names below use TypeScript spelling. Python uses snake_case and takes the
 
 ## A few conventions
 
+- Library pages retain a session-bound continuation. Discard all pages and pending results when sessions change.
 - SDK list methods read the current user's repository, one page at a time. Feed the optional cursor back unchanged until it is absent. A cross-user leaderboard needs an index of consenting members' public summaries.
 - Writes return a URI and CID. Personal list entries have an rkey. For a public row, take the last component of the AT URI. Pass this key to removeFriend, leave or unfollow. Remove records only from your own account. Deleting a public record cannot recall copies already made.
 - Before adding a friend or joining, check all pages for an existing subject or community. Creates use new record keys. On timeout, re-read before retrying. Deduplicate by subject or community URI in the UI.

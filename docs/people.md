@@ -4,28 +4,38 @@ Imagine Mira installs your new running app. She already joined a club in the old
 
 **Try it first** · Run `npm run demo` after the [two-minute setup](../README.md#try-it-in-two-minutes). The test signs in twice with the same DID, finds a club and a friend, retries both additions, and checks that there’s still only one of each. Use `npm run browser` with a test identity for the interactive version.
 
-## 1. Check what the new app can read
+## 1. Open the library
 
-Sign in with [Vibe ID or an existing provider](providers.md). Request only the permissions you use. For this walkthrough, use the personal Space and club scopes in the [browser tutorial](web.md), or their equivalents on your platform. Keep each person's data under the DID returned by OAuth. Clear the previous user's data on sign-out.
+After [OAuth sign-in](providers.md), use a client bound to the verified DID. For this walkthrough request the club and personal Space permissions in the [web tutorial](web.md). If you only need one list, use its individual read method instead.
 
 ```ts
-const report = await sdk.portability("running")
-if (report.friends.status === "ok") {
-  const page = await sdk.friends()
-  // Render page.records. For the next page, pass page.cursor to friends().
+const library = await sdk.openLibrary("running")
+let page = library.activities
+// Display page.records with page.status, then call this on demand.
+async function loadMore() {
+  if (!page.next) return
+  page = await page.next()
+  return page
 }
 ```
 
-The check is read-only. It returns the signed-in DID plus a separate status and count for private `friends`, public `memberships`, and private `activities` in the selected schema. Check the status before displaying a number.
+The SDK reads the first page of public memberships, private friends and private activities once each. It checks the personal Space policy before every private list read. The result includes the signed session's DID. Each list can succeed or fail independently. Opening the library never creates a Space or writes a record.
 
-| Status | What the app should do |
+| Page status | What the app should do |
 | --- | --- |
-| ok | Show the count. Zero means the read completed and returned no records. |
-| partial | Offer manual pagination. The helper stopped at 100 pages or a repeated cursor. The count covers pages read and may contain duplicates. |
-| denied | The provider returned 401 or 403. Offer sign-in or a permissions review. Ignore the count. |
-| unavailable | Ignore the count. Check network, Space setup, provider support and adapter errors. |
+| ok | Append the returned records. Offer another page if a continuation exists. Show an empty state only when the list is complete and no rows were found. |
+| partial | Keep usable rows. A cursor repeated or a row lacked an identity. Pagination stopped. Offer a refresh. |
+| denied | The provider returned 401 or 403. Offer sign-in or a permissions review. |
+| missingSpace | The provider explicitly reported SpaceNotFound for a private read. Ask the user before creating a personal Space, then reopen. |
+| unavailable | Offer retry. Check network, provider support, adapter errors and the personal Space policy. |
 
-A platform adapter must preserve HTTP errors as the SDK's VibeError for permission detection. Opening a library in another app needs compatible schemas, an existing Space and the user's consent. This check neither copies records nor migrates a PDS. For a server change, follow the [account migration guide](https://atproto.com/guides/account-migration) and verify private Spaces separately.
+Each continuation reads just its list and returns only new rows. Retain the latest page and append its records to the list. Disable repeated taps during a request. Keep earlier rows if a later page fails. An empty page may contain only duplicates and still have a continuation. Contacts use the subject DID, affiliations use the community URI and activities use the record key within the selected collection. Two runs can have identical measurements. The SDK keeps opaque cursors internal.
+
+Discard records, pending results and continuations on sign-out or session change. Keep date formatting, rankings, local IDs and audience choices in the app. A signed transport should throw the platform's VibeError with the HTTP status and XRPC error code. A generic 404 does not establish that a Space is missing.
+
+**Count-only checks** · `portability` still scans up to 100 pages per list and reports raw counts, including duplicates. A repeated cursor or page limit gives a partial count. Denied and unavailable counts are placeholders. This older API reports missing Spaces as unavailable. Skip this scan when you plan to display records.
+
+See the platform examples for [Kotlin](android.md#open-a-library), [Java](java.md#open-a-library), [Swift](ios.md#open-a-library), [Python](python.md#open-a-library) and [TypeScript](web.md#open-a-library). For a server change, follow the [account migration guide](https://atproto.com/guides/account-migration) and verify private Spaces separately.
 
 ## 2. Search by name or resolve a handle
 
@@ -64,7 +74,6 @@ const joinPublicly = () => sdk.joinOnce(clubUri)
 val page = sdk.searchPeople("Mira").getJSONArray("actors")
 val contact = sdk.findFriend(did)
 val affiliation = sdk.findMembership(clubUri)
-val report = sdk.portability(Category.RUNNING)
 suspend fun savePrivately() = sdk.addFriendOnce(did)
 suspend fun joinPublicly() = sdk.joinOnce(clubUri)
 ```
@@ -75,7 +84,6 @@ suspend fun joinPublicly() = sdk.joinOnce(clubUri)
 let page = try await sdk.searchPeople("Mira")
 let contact = try await sdk.findFriend(did)
 let affiliation = try await sdk.findMembership(clubUri)
-let report = try await sdk.portability(.running)
 let savePrivately = { try await sdk.addFriendOnce(did) }
 let joinPublicly = { try await sdk.joinOnce(clubUri) }
 ```
@@ -86,7 +94,6 @@ let joinPublicly = { try await sdk.joinOnce(clubUri) }
 page = sdk.search_people("Mira")
 contact = sdk.find_friend(did)
 affiliation = sdk.find_membership(club_uri)
-report = sdk.portability("running")
 
 def save_privately():
     return sdk.add_friend_once(did)
@@ -102,7 +109,6 @@ def join_publicly():
 var page = sdk.searchPeople("Mira").join();
 var contact = sdk.findFriend(did).join();
 var affiliation = sdk.findMembership(clubUri).join();
-var report = sdk.portability(Category.RUNNING).join();
 Runnable savePrivately = () -> sdk.addFriendOnce(did).join();
 Runnable joinPublicly = () -> sdk.joinOnce(clubUri).join();
 ```

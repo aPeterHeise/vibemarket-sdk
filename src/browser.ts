@@ -6,8 +6,7 @@ import {
   groupScope,
   providers,
 } from "./index.js";
-export const privateScope =
-  "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning";
+export { privateScope } from "./index.js";
 export const clubScope = `repo:${collections.community} repo:${collections.membership}`;
 export async function browserLogin(
   scope: string,

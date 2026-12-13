@@ -1,5 +1,7 @@
 """Synchronous client for portable communities and personal Spaces."""
 
+from dataclasses import dataclass
+from typing import Callable, Literal
 from datetime import datetime, date, timezone
 from urllib.parse import urlsplit, urlencode
 from urllib.request import build_opener, HTTPRedirectHandler, Request
@@ -17,7 +19,11 @@ PERSONAL = NS + "personal"
 POLICY = "com.atproto.personalspace.policy"
 FOLLOW = "app.bsky.graph.follow"
 TYPES = {
-    name: NS + name for name in ["dating", "music", "meetup", "learning", "gaming"]
+    name: NS + name
+    for name in [
+        "dating", "music", "meetup", "learning", "gaming",
+        "secondhand", "photography", "football",
+    ]
 }
 TYPES["running"] = "space.for-my.activity"
 PRIVATE_SCOPE = (
@@ -122,6 +128,9 @@ def activity(kind, **fields):
         "gaming": ("game", "mode"),
         "meetup": ("title", "starts_at"),
         "running": ("meters", "seconds", "day"),
+        "secondhand": ("item", "condition", "euro_cents"),
+        "photography": ("theme", "prompt"),
+        "football": ("team", "competition"),
     }
     if kind not in props or set(fields) != set(props[kind]):
         raise ValueError("Unexpected activity fields")
@@ -134,6 +143,16 @@ def activity(kind, **fields):
             startedAtPrecision="day",
             distance=str(_positive(fields["meters"])),
             movingTime=_positive(fields["seconds"]),
+        )
+    if kind == "secondhand":
+        price = fields["euro_cents"]
+        if type(price) is not int or not 0 <= price <= 2147483647:
+            raise ValueError("Expected a non-negative 32-bit price in euro cents")
+        return _record(
+            TYPES[kind],
+            item=_label(fields["item"]),
+            condition=_label(fields["condition"]),
+            euroCents=price,
         )
     if kind == "meetup":
         return _record(
@@ -158,6 +177,65 @@ def create_account(provider, authorize, scope="atproto"):
 def create_group(host, authorize):
     """authorize(issuer, scope, prompt) returns a signed group Client."""
     return authorize(_origin(host), GROUP_SCOPE, "create")
+
+
+@dataclass(frozen=True)
+class LibraryPage:
+    status: Literal["ok", "partial", "denied", "missingSpace", "unavailable"]
+    records: list[dict]
+    next: Callable[[], "LibraryPage"] | None = None
+
+
+@dataclass(frozen=True)
+class PersonalLibrary:
+    did: str
+    memberships: LibraryPage
+    friends: LibraryPage
+    activities: LibraryPage
+
+
+def _library_page(read, field=None, cursor=None, cursors=frozenset(), identities=frozenset()):
+    try:
+        page = read(cursor)
+        rows = page["records"]
+        if not isinstance(rows, list):
+            raise ValueError("Invalid page")
+    except VibeError as exc:
+        if exc.status in (401, 403):
+            return LibraryPage("denied", [])
+        if field != "community" and exc.code == "SpaceNotFound":
+            return LibraryPage("missingSpace", [])
+        return LibraryPage("unavailable", [])
+    except Exception:
+        return LibraryPage("unavailable", [])
+
+    token = page.get("cursor")
+    partial = token is not None and (not isinstance(token, str) or token in cursors)
+    seen, records = set(identities), []
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("value"), dict):
+            partial = True
+            continue
+        if field:
+            key = row["value"].get(field)
+        else:
+            key = row.get("rkey")
+            if not key and isinstance(row.get("uri"), str):
+                key = row["uri"].rsplit("/", 1)[-1]
+        if not isinstance(key, str) or not key.strip():
+            partial = True
+            continue
+        if key not in seen:
+            records.append(row)
+            seen.add(key)
+    if partial:
+        return LibraryPage("partial", records)
+    if not token:
+        return LibraryPage("ok", records)
+    return LibraryPage(
+        "ok", records,
+        lambda: _library_page(read, field, token, cursors | {token}, seen),
+    )
 
 
 class Client:
@@ -377,6 +455,17 @@ class Client:
 
     def join_once(self, uri):
         return None if self.find_membership(uri) else self.join(uri)
+
+    def open_library(self, kind: str) -> PersonalLibrary:
+        """Read one page per list. Each next callable reads just that list."""
+        if kind not in TYPES:
+            raise ValueError("Unknown category")
+        return PersonalLibrary(
+            self.did,
+            _library_page(self.memberships, "community"),
+            _library_page(self.friends, "subject"),
+            _library_page(lambda cursor: self.activities(kind, cursor)),
+        )
 
     def portability(self, kind):
         def check(read):

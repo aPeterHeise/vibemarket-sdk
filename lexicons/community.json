@@ -24,11 +24,14 @@
             "maxLength": 300,
             "enum": [
               "running",
-              "meetup",
               "dating",
+              "meetup",
+              "music",
               "gaming",
               "learning",
-              "music"
+              "secondhand",
+              "photography",
+              "football"
             ]
           },
           "createdAt": {

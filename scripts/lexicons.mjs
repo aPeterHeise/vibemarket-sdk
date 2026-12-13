@@ -3,21 +3,36 @@ const ns = "de.pheise.vibemarket.";
 const str = { type: "string", minLength: 1, maxLength: 300 };
 const time = { type: "string", format: "datetime" };
 const uri = { type: "string", format: "at-uri" };
-const fields = {
-  community: {
-    name: str,
-    category: {
-      ...str,
-      enum: ["running", "meetup", "dating", "gaming", "learning", "music"],
-    },
-  },
-  membership: { community: uri },
-  friend: { subject: { type: "string", format: "did" } },
+const activities = {
   dating: { introduction: str, interest: str },
   meetup: { title: str, startsAt: time },
   music: { artist: str, track: str },
   gaming: { game: str, mode: str },
   learning: { topic: str, minutes: { type: "integer", minimum: 1 } },
+  secondhand: {
+    item: str,
+    condition: str,
+    euroCents: {
+      type: "integer",
+      minimum: 0,
+      maximum: 2147483647,
+      description: "Asking price in euro cents. Zero means free.",
+    },
+  },
+  photography: { theme: str, prompt: str },
+  football: { team: str, competition: str },
+};
+const fields = {
+  community: {
+    name: str,
+    category: {
+      ...str,
+      enum: ["running", ...Object.keys(activities)],
+    },
+  },
+  membership: { community: uri },
+  friend: { subject: { type: "string", format: "did" } },
+  ...activities,
 };
 function write(name, main) {
   writeFileSync(
@@ -51,6 +66,14 @@ write("board", {
   key: "literal:self",
   collections: [
     "space.for-my.activity",
-    ...["meetup", "music", "gaming", "learning"].map((k) => ns + k),
+    ...[
+      "meetup",
+      "music",
+      "gaming",
+      "learning",
+      "secondhand",
+      "photography",
+      "football",
+    ].map((k) => ns + k),
   ],
 });

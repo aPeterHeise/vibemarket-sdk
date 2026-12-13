@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-out="$PWD/artifacts"
+out="${1:-$PWD/artifacts}"
 mkdir -p "$out"
 tmp=$(mktemp -d)
 for sdk in iphoneos iphonesimulator; do
@@ -22,7 +22,7 @@ for sdk in iphoneos iphonesimulator; do
 <key>CFBundleIdentifier</key><string>de.pheise.vibemarket.sdk</string>
 <key>CFBundlePackageType</key><string>FMWK</string>
 <key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>0.2.0</string>
+<key>CFBundleShortVersionString</key><string>0.3.0</string>
 <key>MinimumOSVersion</key><string>15.0</string>
 </dict></plist>
 PLIST

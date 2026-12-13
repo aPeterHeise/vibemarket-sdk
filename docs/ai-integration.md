@@ -3,7 +3,7 @@
 Paste the following into your coding agent from the root of your app. Change the first line to fit your project. You can also save the instructions in your project’s agent guidance file.
 
 ```text
-Integrate VibeMarket SDK v0.2.0 for a running club. Detect my stack.
+Integrate VibeMarket SDK v0.3.0 for a running club. Detect my stack.
 Read https://github.com/aPeterHeise/vibemarket-sdk/tree/main and the matching
 docs/web.md, android.md, ios.md, java.md or python.md, plus docs/providers.md.
 Inspect my auth and storage first. Preserve existing behavior and unrelated files.
@@ -17,9 +17,10 @@ the user key. Never link an old account without verifying ownership of both.
 Provide separate, configurable Atmosphere Group hosting (Grain by default).
 Keep group and personal OAuth sessions separate. Use prompt=create for a new
 group. Explain host restrictions. Do not silently downgrade to a public club.
-Follow docs/people.md. Use portability to distinguish empty, partial, denied
-and unavailable data. Offer searchPeople and resolveHandle. Explain which
-public index receives searches. Let the user select and confirm a DID.
+Follow docs/people.md. Use openLibrary after sign-in and load more on demand.
+Distinguish empty, partial, denied, missing Space and unavailable data.
+Discard pages and continuations on sign-out. Offer searchPeople and resolveHandle.
+Explain which public index receives searches. Confirm the selected DID.
 Use findFriend and addFriendOnce privately. Use findMembership and joinOnce
 for public affiliations only after confirmation. Use Python snake_case.
 Read existing memberships on sign-in. Paginate. Show loading, empty, retry,

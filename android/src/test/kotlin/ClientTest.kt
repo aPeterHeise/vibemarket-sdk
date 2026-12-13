@@ -6,6 +6,20 @@ import java.time.LocalDate
 import org.json.JSONObject
 
 class ClientTest {
+    @Test fun marketplaceRecords() {
+        val listing = Activity.Listing("Jacket", "Used", 0)
+        val challenge = Activity.PhotoChallenge("Night", "Find neon")
+        val team = Activity.TeamFollow("Ruhr FC", "Cup")
+        assertEquals(0, listing.encode().getInt("euroCents"))
+        assertFails { listing.copy(euroCents = -1).encode() }
+        assertEquals("Find neon", challenge.encode().getString("prompt"))
+        assertEquals("Cup", team.encode().getString("competition"))
+        for (a in listOf(listing, challenge, team)) {
+            assertEquals(a.kind.collection, a.encode().getString("\$type"))
+            assertTrue(Providers.PRIVATE_SCOPE.contains("collection=" + a.kind.collection))
+        }
+    }
+
     @Test fun recover() = runBlocking {
         val sdk = VibeMarket("did:plc:abc") { path, body ->
             assertNull(body)

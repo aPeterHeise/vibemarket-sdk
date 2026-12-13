@@ -1,0 +1,41 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.secondhand",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": [
+          "item",
+          "condition",
+          "euroCents",
+          "createdAt"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "euroCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "Asking price in euro cents. Zero means free."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime"
+          }
+        }
+      }
+    }
+  }
+}

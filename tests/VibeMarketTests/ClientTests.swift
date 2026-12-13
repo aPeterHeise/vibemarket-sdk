@@ -3,6 +3,25 @@ import XCTest
 @testable import VibeMarket
 
 final class ClientTests: XCTestCase {
+  func testMarketplaceRecords() throws {
+    let examples: [(Activity, VibeMarket.Category, String, String)] = [
+      (.listing(item: "Jacket", condition: "Used", euroCents: 0), .secondhand, "item", "Jacket"),
+      (.photoChallenge(theme: "Night", prompt: "Find neon"), .photography, "prompt", "Find neon"),
+      (.teamFollow(team: "Ruhr FC", competition: "Cup"), .football, "team", "Ruhr FC"),
+    ]
+    for (activity, category, key, value) in examples {
+      let row = try activity.encode()
+      XCTAssertEqual(row["$type"] as? String, category.collection)
+      XCTAssertEqual(row[key] as? String, value)
+      XCTAssertTrue(Providers.privateScope.contains("collection=" + category.collection))
+      let data = try JSONSerialization.data(withJSONObject: row)
+      let fields = try JSONDecoder().decode(Fields.self, from: data)
+      if category == .secondhand { XCTAssertEqual(fields.euroCents, 0) }
+      if category == .photography { XCTAssertEqual(fields.theme, "Night") }
+      if category == .football { XCTAssertEqual(fields.competition, "Cup") }
+    }
+    XCTAssertThrowsError(try Activity.listing(item: "Coat", condition: "Used", euroCents: -1).encode())
+  }
   func testRecovery() async throws {
     let sdk = try Client(did: "did:plc:abc") { path, body in
       XCTAssertNil(body)

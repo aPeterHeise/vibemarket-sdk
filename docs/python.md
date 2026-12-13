@@ -7,7 +7,7 @@ Python 3.10+ and the standard library are enough. Create a virtual environment a
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.2.0/vibemarket-0.2.0-py3-none-any.whl
+python -m pip install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.3.0/vibemarket-0.3.0-py3-none-any.whl
 ```
 
 ## Read existing public memberships
@@ -34,7 +34,7 @@ Only use this app-password flow for your own public-data scripts. An empty page 
 ```python
 from vibemarket import Client, PRIVATE_SCOPE, GRAIN, create_group
 
-# Supply an OAuth session for "atproto " + PRIVATE_SCOPE
+# Request the personal scope and read access to public memberships
 def library(session_did, signed_json):
     sdk = Client(session_did, signed_json)
     # Once on explicit opt-in, call sdk.create_private_space()
@@ -43,5 +43,20 @@ def library(session_did, signed_json):
 ```
 
 signed_json(path, body) returns decoded JSON or raises. For a new group call `create_group(GRAIN, authorize)` where authorize returns a signed Client, as in [provider setup](providers.md). Use one client per user. Calls are blocking, so use a worker thread in an async service.
+
+## Open a library
+
+After OAuth, read the first pages in a worker thread. Keep each latest page with the signed session.
+
+```python
+library = sdk.open_library("running")
+first = library.activities
+# On demand
+more = first.next() if first.next else None
+```
+
+Inspect `first.status` and `first.records`. The continuation is absent on a terminal page. Use `library.friends` and `library.memberships` independently.
+
+See [page statuses and privacy](people.md#1-open-the-library) and [all nine schemas](schemas.md).
 
 **Next** · [Find people, add friends and recover memberships](people.md).

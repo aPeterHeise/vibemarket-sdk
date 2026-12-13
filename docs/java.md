@@ -2,9 +2,9 @@
 
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Use Java 17+. Download [vibemarket-java-0.2.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.2.0/vibemarket-java-0.2.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
+Use Java 17+. Download [vibemarket-java-0.3.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.3.0/vibemarket-java-0.3.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
 
-Save as Check.java and run `java -cp vibemarket-java-0.2.0.jar Check.java` in a terminal. Use a test app password for this public read.
+Save as Check.java and run `java -cp vibemarket-java-0.3.0.jar Check.java` in a terminal. Use a test app password for this public read.
 
 ```java
 import de.pheise.vibemarket.*;
@@ -34,5 +34,20 @@ sdk.save(run)
 ```
 
 Close the client after outstanding operations finish. For Atmosphere Group creation, use `SocialClient.createGroup(Providers.GRAIN, this::authorize)` with a callback returning a future of the signed group client. See [provider setup](providers.md).
+
+## Open a library
+
+With the OAuth client open, use the future returned by the library directly. Keep each page until the user asks for more.
+
+```java
+var library = sdk.openLibrary(Category.RUNNING);
+var first = library.thenApply(SocialLibrary::getActivities);
+// On demand, after checking page.getHasMore()
+var next = first.thenCompose(SocialPage::next);
+```
+
+Read `page.getStatus()` and `page.getRecords()` for each result. A terminal page returns a future containing null from `next()`. Close the client at sign-out.
+
+See [page statuses and privacy](people.md#1-open-the-library) and [all nine schemas](schemas.md).
 
 **Next** · [Find people, add friends and recover memberships](people.md).

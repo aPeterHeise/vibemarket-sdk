@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 · 2026-12-13
+
+- Load the [personal library](docs/people.md#1-open-the-library) once per sign-in. Each list has its own status, records and continuation. The existing count-only portability check remains available.
+- Update OAuth client metadata for the expanded private scope. Apps with exhaustive category or activity switches should add the new cases.
+- Add portable secondhand listings, photography challenges and football team preferences in all five clients. Update private Space permissions, public board collections and the [marketplace examples](docs/schemas.md).
+
 ## 0.2.0 · 2026-12-13
 
 - Search a public index and resolve handles in all five SDKs.

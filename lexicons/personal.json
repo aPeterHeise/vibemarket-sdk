@@ -13,7 +13,10 @@
         "de.pheise.vibemarket.meetup",
         "de.pheise.vibemarket.music",
         "de.pheise.vibemarket.gaming",
-        "de.pheise.vibemarket.learning"
+        "de.pheise.vibemarket.learning",
+        "de.pheise.vibemarket.secondhand",
+        "de.pheise.vibemarket.photography",
+        "de.pheise.vibemarket.football"
       ]
     }
   }

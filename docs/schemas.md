@@ -10,16 +10,31 @@ A sentence and a fictional example are enough to start. You don’t need to know
 
 A schema describes the fields two apps agree to read. In AT Protocol that definition is called a **Lexicon**. Use the same collection in both apps. Store DIDs and record URIs because handles can change.
 
-| Category | Collection | Example input in JavaScript |
+All nine categories ship in [v0.3.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.3.0). The names below are fictional examples from the [app marketplace](https://vibemarket.pheise.de/#market).
+
+| Category and example | Collection | Example input in JavaScript |
 | --- | --- | --- |
-| [Running](../lexicons/for-my/activity.json) | space.for-my.activity | `{kind:"running", day:"2026-06-30", meters:5000, seconds:1500}` |
-| [Dating](../lexicons/dating.json) | de.pheise.vibemarket.dating | `{kind:"dating", introduction:"Hi", interest:"Pottery"}` |
-| [Meetup](../lexicons/meetup.json) | de.pheise.vibemarket.meetup | `{kind:"meetup", title:"Book club", startsAt:"2026-06-30T12:00:00Z"}` |
-| [Music](../lexicons/music.json) | de.pheise.vibemarket.music | `{kind:"music", artist:"The Example", track:"Side B"}` |
-| [Gaming](../lexicons/gaming.json) | de.pheise.vibemarket.gaming | `{kind:"gaming", game:"Chess", mode:"rapid"}` |
-| [Learning](../lexicons/learning.json) | de.pheise.vibemarket.learning | `{kind:"learning", topic:"Italian", minutes:20}` |
+| [Running](../lexicons/for-my/activity.json) · Isar Pace | space.for-my.activity | `{kind:"running", day:"2026-06-30", meters:5000, seconds:1500}` |
+| [Dating](../lexicons/dating.json) · Munich First Dates | de.pheise.vibemarket.dating | `{kind:"dating", introduction:"Hi", interest:"Pottery"}` |
+| [Meetup](../lexicons/meetup.json) · Elbe Supper Club | de.pheise.vibemarket.meetup | `{kind:"meetup", title:"Sunday supper", startsAt:"2026-06-28T17:00:00Z"}` |
+| [Music](../lexicons/music.json) · Spree Listening Club | de.pheise.vibemarket.music | `{kind:"music", artist:"The Example", track:"Night Train"}` |
+| [Gaming](../lexicons/gaming.json) · Friday Co-op Crew | de.pheise.vibemarket.gaming | `{kind:"gaming", game:"Moon Base", mode:"co-op"}` |
+| [Learning](../lexicons/learning.json) · Rhine Pottery School | de.pheise.vibemarket.learning | `{kind:"learning", topic:"Wheel throwing", minutes:20}` |
+| [Secondhand](../lexicons/secondhand.json) · Leipzig Flea Market | de.pheise.vibemarket.secondhand | `{kind:"secondhand", item:"Denim jacket", condition:"Used", euroCents:1500}` |
+| [Photography](../lexicons/photography.json) · Elbe Photo Walks | de.pheise.vibemarket.photography | `{kind:"photography", theme:"Reflections", prompt:"Catch the skyline in a puddle"}` |
+| [Football](../lexicons/football.json) · Ruhr Matchday | de.pheise.vibemarket.football | `{kind:"football", team:"Ruhr FC", competition:"City Cup"}` |
 
 Use `save` for a private copy. Publishing creates a separate public record and requires a separate choice. Dating stays private. Treat records from other apps as untrusted. Never copy unknown fields into public records.
+
+### New in v0.3.0
+
+- **Secondhand** carries an asking price in whole euro cents from 0 to 2,147,483,647. Zero means free. A jacket listed at €15 uses `1500`. Keep pickup addresses, contact details and payment information out of every field. The SDK handles listing records only. It does not process orders or payments.
+- **Photography** carries the creative challenge. Images, EXIF data and locations stay out of the record.
+- **Football** carries a team and competition to follow. Apps provide their own fixtures and scores.
+
+Use `Activity.Listing`, `Activity.PhotoChallenge` and `Activity.TeamFollow` in Kotlin or Java. Swift uses `.listing`, `.photoChallenge` and `.teamFollow`. Python takes the kind first, for example `sdk.save("secondhand", item="Denim jacket", condition="Used", euro_cents=1500)`. All five clients write `euroCents` on the wire.
+
+Update the collections requested in your OAuth client metadata and ask users to authorize new access before reading or saving these records. Existing sessions may lack permission. Show a private draft if the host cannot use the new collection.
 
 ## Propose a schema
 
@@ -37,7 +52,7 @@ Imagine a reader switching from a reading tracker to a book club app. Here’s a
 >
 > Keep my history private. Let me share a single title and author with my club after I confirm. Leave my notes and reading times out of the shared record.
 
-Reading history is an example proposal. The six categories above are the ones available today.
+Reading history is an example proposal and has no SDK collection yet.
 
 1. [Look for a related proposal](https://github.com/aPeterHeise/vibemarket-sdk/issues?q=is%3Aissue%20%22%5BSchema%5D%22). If you find one, add an example from your app. A second use case helps identify the fields both apps need.
 2. [Open a schema suggestion](https://github.com/aPeterHeise/vibemarket-sdk/issues/new?template=schema.md). GitHub issues are public. Use made-up data and leave out personal details, credentials and private links.
@@ -49,8 +64,4 @@ If you’re [listing an app](https://vibemarket.pheise.de/#submit) while its cat
 
 The date for a run is encoded as noon UTC with day precision, the distance as a decimal string in metres and moving time in seconds. The creation timestamp is exact. When importing from other apps, filter sport for run, since the collection covers multiple sports.
 
-The running Lexicons come from [for-my.space](https://www.for-my.space/) by Treeline and Kimbia, [beta source](https://tangled.org/larakin.systems/for-my), with the original [MIT license](../lexicons/for-my/LICENSE). The other five examples are VibeMarket proposals. They are bundled locally and have not been registered in public Lexicon infrastructure. Regenerate them with `node scripts/lexicons.mjs`.
-
-### Why music, gaming and learning?
-
-Large active communities offer a useful starting signal. [Spotify](https://newsroom.spotify.com/2026-02-10/spotify-q4-2025-earnings/) reported 751 million monthly active users in Q4 2025, [Microsoft Gaming](https://www.microsoft.com/en-us/investor/events/fy-2025/earnings-fy-2025-q4) reported 500 million in its fiscal Q4 2025 call and [Duolingo](https://www.sec.gov/Archives/edgar/data/1562088/000162828026012246/q4fy25duolingo12-31x25shar.htm) reported 133.1 million in Q4 2025. These are individual platform figures with different definitions. They do not measure market share or potential VibeMarket customers.
+The running Lexicons come from [for-my.space](https://www.for-my.space/) by Treeline and Kimbia, [beta source](https://tangled.org/larakin.systems/for-my), with the original [MIT license](../lexicons/for-my/LICENSE). The other eight examples are VibeMarket proposals. They are bundled locally and have not been registered in public Lexicon infrastructure. Regenerate them with `node scripts/lexicons.mjs`.

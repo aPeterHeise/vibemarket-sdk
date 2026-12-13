@@ -10,7 +10,7 @@ public enum VibeError: Error, Equatable {
   case http(Int, String)
 }
 public enum Category: String, Sendable {
-  case running, dating, meetup, gaming, learning, music
+  case running, dating, meetup, gaming, learning, music, secondhand, photography, football
   public var collection: String { self == .running ? "space.for-my.activity" : ns + rawValue }
 }
 
@@ -38,6 +38,10 @@ public enum Activity: Sendable {
   case lesson(topic: String, minutes: Int)
   case song(artist: String, track: String)
 
+  case listing(item: String, condition: String, euroCents: Int)
+  case photoChallenge(theme: String, prompt: String)
+  case teamFollow(team: String, competition: String)
+
   public func encode() throws -> [String: Any] {
     switch self {
     case .run(let meters, let seconds, let day):
@@ -62,6 +66,15 @@ public enum Activity: Sendable {
     case .lesson(let topic, let minutes):
       guard minutes > 0 else { throw VibeError.invalidInput }
       return try record(Category.learning.collection, ["topic": label(topic), "minutes": minutes])
+    case .listing(let item, let condition, let euroCents):
+      guard (0...Int(Int32.max)).contains(euroCents) else { throw VibeError.invalidInput }
+      return try record(
+        Category.secondhand.collection,
+        ["item": label(item), "condition": label(condition), "euroCents": euroCents])
+    case .photoChallenge(let theme, let prompt):
+      return try record(Category.photography.collection, ["theme": label(theme), "prompt": label(prompt)])
+    case .teamFollow(let team, let competition):
+      return try record(Category.football.collection, ["team": label(team), "competition": label(competition)])
     case .song(let artist, let track):
       return try record(
         Category.music.collection, ["artist": label(artist), "track": label(track)])
@@ -86,7 +99,8 @@ public struct Row: Decodable, Sendable {
 public struct Fields: Decodable, Sendable {
   public let name, category, community, subject, createdAt: String?
   public let sport, distance, startedAt, startedAtPrecision: String?
-  public let movingTime, minutes: Int?
+  public let movingTime, minutes, euroCents: Int?
+  public let item, condition, theme, prompt, team, competition: String?
   public let title, startsAt, introduction, interest, artist, track, topic, game, mode: String?
 }
 private struct Space: Decodable {
@@ -259,7 +273,7 @@ public enum Providers {
   public static let grain = "https://groups.grain.social"
   public static let atmosynth = "https://groups.atmosynth.at"
   public static let privateScope =
-    "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning"
+    "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning&collection=de.pheise.vibemarket.secondhand&collection=de.pheise.vibemarket.photography&collection=de.pheise.vibemarket.football"
   public static let groupScope =
     "atproto repo:org.atgrp.declaration space:de.pheise.vibemarket.board?manage=create&action=read"
 }

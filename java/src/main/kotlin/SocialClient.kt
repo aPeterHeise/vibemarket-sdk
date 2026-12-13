@@ -16,6 +16,22 @@ fun interface GroupLogin {
     fun authorize(issuer: String, scope: String, prompt: String): CompletableFuture<SocialClient>
 }
 
+class SocialPage internal constructor(private val page: LibraryPage, private val scope: CoroutineScope) {
+    val records get() = page.records
+    val status get() = page.status
+    val hasMore get() = page.hasMore
+    fun next(): CompletableFuture<SocialPage?> = scope.future {
+        page.next()?.let { SocialPage(it, scope) }
+    }
+}
+
+class SocialLibrary internal constructor(library: PersonalLibrary, scope: CoroutineScope) {
+    val did = library.did
+    val memberships = SocialPage(library.memberships, scope)
+    val friends = SocialPage(library.friends, scope)
+    val activities = SocialPage(library.activities, scope)
+}
+
 /** Java 17 facade. Close a client to cancel its outstanding futures. */
 class SocialClient private constructor(private val sdk: VibeMarket): AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -62,6 +78,7 @@ class SocialClient private constructor(private val sdk: VibeMarket): AutoCloseab
     fun findMembership(uri: String) = scope.future { sdk.findMembership(uri) }
     fun addFriendOnce(subject: String) = scope.future { sdk.addFriendOnce(subject) }
     fun joinOnce(uri: String) = scope.future { sdk.joinOnce(uri) }
+    fun openLibrary(category: Category) = scope.future { SocialLibrary(sdk.openLibrary(category), scope) }
     fun portability(category: Category) = scope.future { sdk.portability(category) }
     override fun close() { scope.cancel() }
 }

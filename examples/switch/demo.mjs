@@ -98,19 +98,26 @@ try {
   assert.equal(await second.addFriendOnce(other.did), null);
   assert.ok(await second.findMembership(club.uri));
   assert.equal(await second.joinOnce(club.uri), null);
-  const report = await second.portability("running");
-  assert.equal(report.did, first.did);
-  for (const key of ["friends", "memberships", "activities"])
-    assert.deepEqual(report[key], { status: "ok", count: 1 });
-  assert.equal(
-    (await second.memberships()).records[0].value.community,
-    club.uri,
-  );
-  assert.equal(
-    (await second.activities("running")).records[0].value.distance,
-    "5000",
-  );
-  assert.equal((await second.friends()).records.length, 1);
+  const library = await second.openLibrary("running");
+  assert.equal(library.did, first.did);
+  for (const key of ["friends", "memberships", "activities"]) {
+    assert.equal(library[key].status, "ok");
+    assert.equal(library[key].records.length, 1);
+  }
+  assert.equal(library.memberships.records[0].value.community, club.uri);
+  assert.equal(library.activities.records[0].value.distance, "5000");
+  assert.equal(library.friends.records[0].value.subject, other.did);
+  for (const draft of [
+    { kind: "secondhand", item: "Jacket", condition: "Used", euroCents: 1500 },
+    { kind: "photography", theme: "Reflections", prompt: "Look for puddles" },
+    { kind: "football", team: "Ruhr FC", competition: "City Cup" },
+  ]) {
+    await first.save(draft);
+    const page = (await second.openLibrary(draft.kind)).activities;
+    assert.equal(page.status, "ok");
+    assert.equal(page.records.length, 1);
+    assert.equal((await second.published(draft.kind)).records.length, 0);
+  }
   assert.equal((await second.published("running")).records.length, 0);
   await second.publish(activity);
   assert.equal((await first.published("running")).records.length, 1);

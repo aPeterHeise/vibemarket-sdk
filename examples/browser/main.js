@@ -44,6 +44,7 @@ try {
       return "Cancelled";
     return (await sdk.addFriendOnce(did)) ?? "Already saved";
   });
+  bind("library", () => sdk.openLibrary("running"));
   bind("report", () => sdk.portability("running"));
   bind("friends", () => sdk.friends());
   bind("personal", () => sdk.createPrivateSpace());
