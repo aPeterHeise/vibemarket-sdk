@@ -1,6 +1,6 @@
 plugins { kotlin("jvm") version "2.2.20" }
 repositories { mavenCentral() }
-version = "0.3.0"
+version = "0.4.0"
 group = "de.pheise"
 dependencies {
     compileOnly("org.json:json:20250517")

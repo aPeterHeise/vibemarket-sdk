@@ -8,7 +8,7 @@
 
 **New app. Same people.** Build a running club in one app and pick it up in another. People sign in again with their existing identity and decide what to share. Compatible apps read the same records from the user's Personal Data Server (PDS).
 
-[Create an account with Vibe ID](https://vibemarket.pheise.de/account) · [Download v0.3.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.3.0) · [Copy the agent prompt](docs/ai-integration.md) · [Choose providers](docs/providers.md) · [App market](https://vibemarket.pheise.de)
+[Create an account with Vibe ID](https://vibemarket.pheise.de/account) · [Download v0.4.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.4.0) · [Copy the agent prompt](docs/ai-integration.md) · [Choose providers](docs/providers.md) · [App market](https://vibemarket.pheise.de)
 
 Developer preview · MIT · No VibeMarket API key or hosting subscription required.
 
@@ -75,10 +75,12 @@ Missing your category? [Suggest a schema](https://github.com/aPeterHeise/vibemar
 
 Use OAuth in user-facing apps. Outside the browser, bring your platform's OAuth session and connect its signed requests to the SDK. App passwords are for development with public data only. They cannot open Spaces. Never collect a user's main password.
 
+**New in Kotlin v0.4.0** · [Read a shared Space across account servers](docs/android.md#read-a-shared-space). Try a private friend feed or a moderated group feed with local test servers.
+
 ## First integration
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.3.0/vibemarket-sdk-0.3.0.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.0/vibemarket-sdk-0.4.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 In a browser module on `http://127.0.0.1`, with a button named `login`:

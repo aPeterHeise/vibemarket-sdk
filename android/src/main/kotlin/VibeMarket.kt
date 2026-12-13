@@ -3,6 +3,7 @@ package de.pheise.vibemarket
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
@@ -69,13 +70,32 @@ fun interface Transport {
 }
 
 private fun http(origin: String, token: String? = null) = Transport { path, body ->
+    val headers = if (token == null) emptyMap() else mapOf("Authorization" to "Bearer $token")
+    sendJson(origin + path, headers, body, Int.MAX_VALUE)
+}
+
+// Shared reads contact several hosts. Bound the decoded JSON before parsing it on mobile.
+private fun InputStream.jsonText(limit: Int) = bufferedReader(Charsets.UTF_8).use { input ->
+    val result = StringBuilder()
+    val buffer = CharArray(8192)
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        check(count <= limit - result.length) { "Response too large" }
+        result.append(buffer, 0, count)
+    }
+    result.toString()
+}
+
+internal suspend fun sendJson(url: String, headers: Map<String, String>, body: JSONObject?, limit: Int = 4_194_304) =
     withContext(Dispatchers.IO) {
-        val conn = URI(origin + path).toURL().openConnection() as HttpURLConnection
+        val conn = URI(url).toURL().openConnection() as HttpURLConnection
         try {
             conn.instanceFollowRedirects = false
             conn.connectTimeout = 15000
             conn.readTimeout = 20000
-            token?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
+            conn.useCaches = false
+            headers.forEach { (name, value) -> conn.setRequestProperty(name, value) }
             if (body != null) {
                 conn.requestMethod = "POST"
                 conn.doOutput = true
@@ -84,13 +104,12 @@ private fun http(origin: String, token: String? = null) = Transport { path, body
             }
             val status = conn.responseCode
             if (status !in 200..299) {
-                val error = conn.errorStream?.bufferedReader()?.use { it.readText() }
+                val error = runCatching { conn.errorStream?.jsonText(minOf(limit, 65536)) }.getOrNull()
                 throw VibeError(status, runCatching { JSONObject(error ?: "{}").getString("error") }.getOrDefault("RequestFailed"))
             }
-            JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            JSONObject(conn.inputStream.jsonText(limit))
         } finally { conn.disconnect() }
     }
-}
 
 class VibeMarket(val did: String, private val transport: Transport) {
     init { account(did) }
@@ -250,6 +269,12 @@ class VibeMarket(val did: String, private val transport: Transport) {
         val denied = e is VibeError && e.status in listOf(401,403)
         JSONObject().put("count",0).put("status", if (denied) "denied" else "unavailable")
     }
+    /** Create once per OAuth session. Close before changing accounts, even for the same DID. */
+    fun sharedSpaces(trustedOrigins: Set<String>) = SharedSpaceSession(this, trustedOrigins)
+
+    internal suspend fun delegation(space: String) =
+        get("space.getDelegationToken", JSONObject().put("space", space)).getString("token")
+
     suspend fun openLibrary(category: Category) = PersonalLibrary(
         did,
         libraryPage(::memberships, "community"),

@@ -7,7 +7,7 @@
 ## 1. Install in your app
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.3.0/vibemarket-sdk-0.3.0.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.0/vibemarket-sdk-0.4.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 This is ESM. The core works without the browser OAuth peer. Import the browser module only on the client. A bundler such as Vite resolves the package imports.

@@ -8,7 +8,7 @@ dependencies {
 }
 kotlin { jvmToolchain(17) }
 tasks.register<Jar>("standalone") {
-    archiveFileName.set("vibemarket-java-0.3.0.jar")
+    archiveFileName.set("vibemarket-java-0.4.0.jar")
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(sourceSets.main.get().output)
     dependsOn(configurations.runtimeClasspath)

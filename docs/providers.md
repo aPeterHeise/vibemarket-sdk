@@ -96,6 +96,18 @@ if (result.status === "admitted") {
 
 The browser helper proxies the request through the personal PDS and writes confirmation on admission. Pending requests require approval. If confirmation failed after admission, retry `confirmJoin(groupDid)`. This helper does not redeem invites. Other SDKs expose the group creation OAuth hook, declaration, board creation and public board write. Use your host's UI for admission there.
 
+## Read an existing shared Space
+
+Use the participant’s personal OAuth session. For an existing board keyed `self`, request a read grant matching the authority DID, type and key. Replace these synthetic values. Include the scopes in the HTTPS client metadata and request only those needed for the screen.
+
+```text
+atproto space:org.example.board?authority=did:web:group.example.com&skey=self&action=read
+```
+
+The [moderated Kotlin example](android.md#read-a-shared-space) also needs `space:org.atgrp.members?authority=did:web:group.example.com&skey=self&action=read` for account labels. The group host still decides whether to grant access. No group login, admission, write, management or new Space is required for these reads.
+
+**Explain the actual access before sign-in.** Under the [Spaces permission model](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data#oauth-scopes), `read` covers the whole Space and allows delegation. `read_self` covers only the account’s own repo there and cannot obtain a delegation token. Both ignore `collection` for reads. A filter limits what an app requests or displays. Use separate Spaces to enforce different read audiences.
+
 ## OAuth adapters outside the browser
 
 Implement the platform adapter once. Use an [AT Protocol OAuth client](https://atproto.com/guides/about-oauth) that handles discovery, state, PKCE, DPoP, nonce challenges and refresh. Your authorization callback receives the issuer, scope and prompt. Return the SDK client constructed with the **verified session DID** and its signed request function. For a null body issue GET, otherwise POST JSON. Resolve the relative path against the session's verified PDS origin. Preserve query parameters. Throw for non-success responses. Never log the body or authentication headers.

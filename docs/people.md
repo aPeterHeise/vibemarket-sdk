@@ -37,6 +37,8 @@ Discard records, pending results and continuations on sign-out or session change
 
 See the platform examples for [Kotlin](android.md#open-a-library), [Java](java.md#open-a-library), [Swift](ios.md#open-a-library), [Python](python.md#open-a-library) and [TypeScript](web.md#open-a-library). For a server change, follow the [account migration guide](https://atproto.com/guides/account-migration) and verify private Spaces separately.
 
+**Reading someone else’s contributions** · A contact or public membership grants no access. For an existing share, see the [Kotlin v0.4.0](android.md#read-a-shared-space). Its pages can lose rows after a permission or moderation change. Render the current snapshot instead of appending to an independent cache.
+
 ## 2. Search by name or resolve a handle
 
 ```ts

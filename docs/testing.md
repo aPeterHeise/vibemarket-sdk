@@ -23,3 +23,18 @@ scripts/ios.sh
 [GitHub Actions](https://github.com/aPeterHeise/vibemarket-sdk/actions) builds both sets of packages. [GitHub Releases](https://github.com/aPeterHeise/vibemarket-sdk/releases) holds versioned downloads. Download SHA256SUMS alongside the assets. On macOS run `shasum -a 256 -c SHA256SUMS` in the folder containing all files. On Linux use `sha256sum -c SHA256SUMS`. For one file, compare its hash with the matching line.
 
 The reference-PDS demo exercises two real sessions in TypeScript with a local identity-directory stub. Other language tests use injected transports. The browser playground exercises real OAuth providers, separately from CI. Never use a production account in automated tests.
+
+## Shared Space reads
+
+Run `android/gradlew -p android :test --tests '*SharedSpaceTest'`. The [fixture](../android/src/test/kotlin/SpaceFixture.kt) maps the expected HTTPS destinations onto five independent loopback HTTP servers. It checks P-256 signatures using the public key advertised at authorization, rejects unexpected methods, checks OAuth isolation and runs both [feed examples](../android/src/test/kotlin/SharedFeeds.kt). Synthetic tokens exercise claim binding. The fixture does not test TLS, a real issuer’s validation or live host policies.
+
+These request counts are asserted in [SharedSpaceTest](../android/src/test/kotlin/SharedSpaceTest.kt). Each list fits one page. There are no writes of app data.
+
+| First load | DID lookups | Delegations and authorizations | Writer lists | Record lists including labels | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Authority’s own friend feed | 1 | 2 | 0 | 1 | 4 |
+| Two authors on separate servers | 3 | 2 | 1 | 2 | 8 |
+| Same authors with two required label sources | 5 | 6 | 1 | 4 | 16 |
+| One of those authors blocked | 4 | 6 | 1 | 3 | 14 |
+
+When one of two authors fails, retrying fetches one author page and leaves the successful author’s record request count at one. Fresh checks can cost more requests than a cached credential. Additional writer pages, label pages and OAuth refreshes change these totals.

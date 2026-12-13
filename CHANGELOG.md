@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 · 2026-12-13
+
+- Kotlin can [read an existing shared Space](docs/android.md#read-a-shared-space) across account servers. Pages retain author identities, expose partial failures and retry failed sources. Close the reader on every logout or session change.
+- Add local HTTP fixtures and compiled friend and moderated group examples. The personal library and published schemas are unchanged.
+
 ## 0.3.0 · 2026-12-13
 
 - Load the [personal library](docs/people.md#1-open-the-library) once per sign-in. Each list has its own status, records and continuation. The existing count-only portability check remains available.
