@@ -1,0 +1,14 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.vault.dating",
+  "defs": {
+    "main": {
+      "type": "space",
+      "title": "VibeMarket · dating",
+      "key": "literal:self",
+      "collections": [
+        "de.pheise.vibemarket.dating"
+      ]
+    }
+  }
+}

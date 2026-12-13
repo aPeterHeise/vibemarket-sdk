@@ -1,10 +1,12 @@
 # Java · Use the SDK from a JVM service
 
+**Start with [Vault and the review flow](privacy.md)** for new private features. The direct client examples below demonstrate lower-level APIs. They do not enforce user review. The legacy personal library shares a single read boundary across all categories and contacts.
+
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Use Java 17+. Download [vibemarket-java-0.4.1.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.1/vibemarket-java-0.4.1.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
+Use Java 17+. Download [vibemarket-java-0.5.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-java-0.5.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
 
-Save as Check.java and run `java -cp vibemarket-java-0.4.1.jar Check.java` in a terminal. Use a test app password for this public read.
+Save as Check.java and run `java -cp vibemarket-java-0.5.0.jar Check.java` in a terminal. Use a test app password for this public read.
 
 ```java
 import de.pheise.vibemarket.*;

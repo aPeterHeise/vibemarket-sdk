@@ -1,13 +1,15 @@
 # Kotlin · Add a club to an Android app
 
+**Start with [Vault and the review flow](privacy.md)** for new private features. The direct client examples below demonstrate lower-level APIs. They do not enforce user review. The legacy personal library shares a single read boundary across all categories and contacts.
+
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Use Android API 26+ with Java 17 and Kotlin 2.2.20 or newer. Download [the Kotlin JAR](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.1/vibemarket-0.4.1.jar) into app/libs. Android supplies org.json. The standalone Java JAR is for servers.
+Use Android API 26+ with Java 17 and Kotlin 2.2.20 or newer. Download [the Kotlin JAR](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-0.5.0.jar) into app/libs. Android supplies org.json. The standalone Java JAR is for servers.
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation(files("libs/vibemarket-0.4.1.jar"))
+    implementation(files("libs/vibemarket-0.5.0.jar"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
 ```

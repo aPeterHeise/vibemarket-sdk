@@ -1,0 +1,14 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.vault.running",
+  "defs": {
+    "main": {
+      "type": "space",
+      "title": "VibeMarket · running",
+      "key": "literal:self",
+      "collections": [
+        "space.for-my.activity"
+      ]
+    }
+  }
+}

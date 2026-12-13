@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 · 2026-12-13
+
+- Add reviewed Vault clients for TypeScript, Swift, Kotlin, Java and Python. Dedicated personal Spaces for nine activity types and contacts isolate read permissions. Public creation uses a separate grant.
+- Default the browser helper to identity only. Existing direct clients and records remain available. No automatic migration. See [privacy and migration](docs/privacy.md).
+
 ## 0.4.1 · 2026-12-13
 
 - Update Kotlin to 2.5.0, coroutines to 1.11.0, JetBrains annotations to 26.1.0 and org.json to 20260814. The Kotlin JAR keeps 2.2 metadata for existing apps. See [Android setup](docs/android.md).

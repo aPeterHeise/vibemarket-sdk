@@ -1,5 +1,7 @@
 # Python · A club dashboard in a script
 
+**Start with [Vault and the review flow](privacy.md)** for new private features. The direct client examples below demonstrate lower-level APIs. They do not enforce user review. The legacy personal library shares a single read boundary across all categories and contacts.
+
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
 Python 3.10+ and the standard library are enough. Create a virtual environment and install the wheel.
@@ -7,7 +9,7 @@ Python 3.10+ and the standard library are enough. Create a virtual environment a
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.1/vibemarket-0.4.1-py3-none-any.whl
+python -m pip install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-0.5.0-py3-none-any.whl
 ```
 
 ## Read existing public memberships

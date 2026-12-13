@@ -52,6 +52,18 @@
       <option>https://eurosky.social</option>
       <option>https://bsky.social</option>
     </datalist>
+    <label
+      >Permission for this session
+      <select id="mode">
+        <option value="identity">Identity only</option>
+        <option value="contacts">
+          Private contacts · create, read, add and delete
+        </option>
+        <option value="legacy">
+          Legacy · ALL private categories, contacts and public clubs
+        </option>
+      </select>
+    </label>
     <button id="signin">Sign in</button>
     <button id="signup">Create account at selected provider</button>
     <a href="https://vibemarket.pheise.de/account">Get a Vibe ID</a>
@@ -78,7 +90,11 @@
       <button id="find">Check private contacts</button>
       <button id="add">Add privately</button>
     </p>
-    <h2>My library</h2>
+    <h2>Legacy library</h2>
+    <p>
+      Only available with the explicit legacy grant. This covers all private
+      categories, including dating.
+    </p>
     <button id="library">Open running library</button>
     <button id="report">Check running app portability</button>
     <button id="memberships">My public clubs</button>

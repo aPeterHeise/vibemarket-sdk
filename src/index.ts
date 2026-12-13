@@ -639,3 +639,5 @@ export async function resolveHandle(handle: string, index = publicIndex) {
     ).did,
   );
 }
+
+export * from "./vault.js";

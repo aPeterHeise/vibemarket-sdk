@@ -1,0 +1,14 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.vault.photography",
+  "defs": {
+    "main": {
+      "type": "space",
+      "title": "VibeMarket · photography",
+      "key": "literal:self",
+      "collections": [
+        "de.pheise.vibemarket.photography"
+      ]
+    }
+  }
+}

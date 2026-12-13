@@ -1,0 +1,14 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.vault.gaming",
+  "defs": {
+    "main": {
+      "type": "space",
+      "title": "VibeMarket · gaming",
+      "key": "literal:self",
+      "collections": [
+        "de.pheise.vibemarket.gaming"
+      ]
+    }
+  }
+}

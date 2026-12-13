@@ -1,12 +1,12 @@
 # Add VibeMarket to your app
 
-Use the [website prompt builder](https://vibemarket.pheise.de/#developers) to choose a language, category and providers. The generated prompt includes a private friends list, people search and membership recovery. Use your selected settings in place of the running example below.
+Use the [website prompt builder](https://vibemarket.pheise.de/#developers) to choose a language, category and providers. The generated prompt includes a private friends list, people search and membership recovery. Choose the smallest set of features your app needs.
 
-For a running club, paste the following into your coding agent from the root of your app. You can also save the instructions in your project’s agent guidance file.
+Paste the following into your coding agent from the root of your app. You can also save the instructions in your project’s agent guidance file.
 
 ```text
-Integrate VibeMarket SDK v0.4.1 for a running club. Detect my stack.
-Read https://github.com/aPeterHeise/vibemarket-sdk/tree/v0.4.1 and the matching
+Integrate VibeMarket SDK v0.5.0 for my app. Detect my stack.
+Read https://github.com/aPeterHeise/vibemarket-sdk/tree/v0.5.0 and the matching
 docs/web.md, android.md, ios.md, java.md or python.md, plus docs/providers.md.
 Inspect my auth and storage first. Preserve existing behavior and unrelated files.
 Install the release package. Verify SHA256SUMS. Use my existing UI conventions.
@@ -19,24 +19,24 @@ the user key. Never link an old account without verifying ownership of both.
 Provide separate, configurable Atmosphere Group hosting (Grain by default).
 Keep group and personal OAuth sessions separate. Use prompt=create for a new
 group. Explain host restrictions. Do not silently downgrade to a public club.
-Follow docs/people.md. Use openLibrary after sign-in and load more on demand.
+Read docs/privacy.md. Begin with identity alone. Use Vault for new private
+actions. Request one feature grant at a time and verify actual granted scopes.
+Show operator, purpose, audience and preview. Require an active decision.
+Do not request privateScope or call openLibrary automatically. Never assume
+a collection filter limits reading. Do not mix public and private grants.
 Distinguish empty, partial, denied, missing Space and unavailable data.
 For an existing shared Space on Kotlin, follow docs/android.md. Configure
 trusted origins, request read access for the intended Space and explain
 that collection filters do not restrict read grants. Apply moderation before
 display, render visibleRecords and close the reader on session changes.
-Implement a private Friends screen in the existing UI. Render the library's
-friends list, deduplicate by DID and load further pages on demand. Include
-searchPeople and resolveHandle. Explain which public index receives queries.
-Confirm the person and DID. Use findFriend for saved status, addFriendOnce
-to save privately and removeFriend with the saved record key after confirmation.
-Refresh after changes. Saving a contact must never trigger an invitation,
-a public follow or an access grant. Ask before creating a personal Space.
+For contacts use a separate friend vault with list, saveContact and remove.
+Offer searchPeople only after explaining the external directory. Confirm
+the selected DID. A saved contact grants no access. Never silently migrate.
 Recover existing memberships. Use findMembership and joinOnce for public
 affiliations only after confirmation. Show group admission separately.
-Use Python snake_case. Show loading, empty, retry and permission-denied states.
+Use the naming conventions of the selected language. Show loading, empty, retry and permission-denied states.
 Clear user data, pending results and continuations on sign-out or session change.
-Use space.for-my.activity for running. Never send GPS, biometrics or a dating
+Choose the matching schema from docs/schemas.md. Never send GPS, biometrics or a dating
 profile into public records. Show exactly what will be published, then obtain
 confirmation. If Spaces are unavailable, keep drafts local or fail closed.
 Test two sessions on one DID, a second DID, denied permissions, duplicates

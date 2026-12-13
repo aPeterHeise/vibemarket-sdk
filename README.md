@@ -1,67 +1,55 @@
-<img align="right" width="31%" src="docs/community.webp" alt="The VibeMarket community in Munich">
-
 # VibeMarket SDK
 
 [![Build](https://github.com/aPeterHeise/vibemarket-sdk/actions/workflows/build.yml/badge.svg)](https://github.com/aPeterHeise/vibemarket-sdk/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/aPeterHeise/vibemarket-sdk?color=ff4918)](https://github.com/aPeterHeise/vibemarket-sdk/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-171717)](LICENSE)
 
-**New app. Same people.** Build a running club in one app and pick it up in another. People sign in again with their existing identity and decide what to share. Compatible apps read the same records from the user's Personal Data Server (PDS).
+**An AT Protocol wrapper for portable app data, Atmosphere Groups and privacy controls.** Use the same identity and record formats across TypeScript, Kotlin, Swift, Java and Python. Connect an existing OAuth session or start in a browser. No VibeMarket API key required.
 
-[Create an account with Vibe ID](https://vibemarket.pheise.de/account) · [Download v0.4.1](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.4.1) · [Copy the agent prompt](docs/ai-integration.md) · [Choose providers](docs/providers.md) · [App market](https://vibemarket.pheise.de)
+[Quickstart](#quickstart) · [Privacy and consent](docs/privacy.md) · [Release packages and SHA256SUMS](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.0) · [API](docs/api.md) · [Agent prompt](docs/ai-integration.md)
 
-Developer preview · MIT · No VibeMarket API key or hosting subscription required.
+## What you can ship
 
-<br clear="right">
+| Need | Use | Boundary |
+| --- | --- | --- |
+| Sign in across apps | Browser OAuth or a verified signed transport | A stable DID identifies an account. No automatic account linking. |
+| Bring back saved songs, listings or lessons | **Vault** in v0.5, one personal Space per data type | Required review before each operation and a matching OAuth grant. |
+| Save a contact | Friend vault | A private bookmark gives neither person access to the other's records. |
+| Create a community | [Atmosphere Groups](docs/providers.md) with a separate host and DID | Admission, public discovery and board access are separate. |
+| Publish an item | A separate publish grant with an exact preview | Public records can be copied. Dating and contacts stay private in Vault. |
 
-## Try it in two minutes
+## Quickstart
 
-With Node 24, run this in a terminal. No account needed.
+Install the [release](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.0) and check its SHA256SUMS. For a browser app use an HTTPS client metadata document or develop on 127.0.0.1.
 
 ```sh
-git clone https://github.com/aPeterHeise/vibemarket-sdk.git
-cd vibemarket-sdk
-npm ci
-npm ci --prefix examples/switch
-npm run demo
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-sdk-0.5.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
-You should see a community URI followed by “Second session recovered club, private run and friend”. [The demo](examples/switch/demo.mjs) starts the reference PDS on loopback with a temporary account and a stub PLC identity directory. Two separately authenticated clients read the same repository. The test checks that a 5K is absent from public records until shared. The demo removes its temporary database when finished.
+```ts
+import { browserLogin } from "vibemarket-sdk/browser"
+import { vaultScope } from "vibemarket-sdk"
 
-Want a real sign-in? Run `npm run browser`, open the printed **127.0.0.1** URL and select Vibe ID or enter your existing handle. The [browser playground](examples/browser) also starts Atmosphere Group creation at a host you choose. This uses real accounts. Confirm only writes you want to make.
+// On a dedicated "Open saved music" route. For identity alone use "atproto".
+const auth = await browserLogin(vaultScope("music", "read"))
+const button = document.querySelector<HTMLButtonElement>("#music")!
+button.onclick = async () => {
+  if (!auth.sdk) return auth.signIn("https://id.vibemarket.pheise.de")
+  const songs = await auth.vault({
+    kind: "music", access: "read",
+    operator: "Example Music", purpose: "Show my saved music",
+    review: async r => window.confirm(
+      [r.operator, r.purpose, r.did, r.destination, r.preview].join("\n")
+    ),
+  })
+  try {
+    const page = await songs.list()
+    button.textContent = page.records.length + " songs on this page"
+  } finally { songs.close() }
+}
+```
 
-## Choose an identity
-
-**[Vibe ID](https://vibemarket.pheise.de/account) is our recommended starting point for new accounts.** Verify your email with Google, then choose a username and password on our Frankfurt server. Return to your app and sign in with Vibe ID. During the pilot, handle discovery can take time while we activate DNS.
-
-Already have an account? Enter your handle. [Eurosky, Bluesky and self-hosted providers](docs/providers.md) work alongside Vibe ID. Each app still needs permission to use your data.
-
-## Supported schemas
-
-[Running](lexicons/for-my/activity.json) · [Meetup](lexicons/meetup.json) · [Music](lexicons/music.json) · [Gaming](lexicons/gaming.json) · [Learning](lexicons/learning.json) · [Dating](lexicons/dating.json) · [Secondhand](lexicons/secondhand.json) · [Photography](lexicons/photography.json) · [Football](lexicons/football.json)
-
-[Match each marketplace example to a schema](docs/schemas.md). All nine work across the five SDKs.
-
-Missing your category? [Suggest a schema](https://github.com/aPeterHeise/vibemarket-sdk/issues/new?template=schema.md) or [see a short example](docs/schemas.md#propose-a-schema). No code required.
-
-<details>
-<summary>Fields, privacy and shared community records</summary>
-
-| Category | SDK input | Sharing |
-| --- | --- | --- |
-| Running | Day, metres, seconds | Private save or explicit public summary |
-| Meetup | Title and start time | Private save or explicit public event |
-| Music | Artist and track | Private save or explicit public track |
-| Gaming | Game and mode | Private save or explicit public session |
-| Learning | Topic and minutes | Private save or explicit public session |
-| Dating | Introduction and interest | Private only |
-| Secondhand | Item, condition and price in euro cents | Private save or explicit public listing |
-| Photography | Theme and prompt | Private save or explicit public challenge |
-| Football | Team and competition | Private save or explicit public favourite |
-
-[View examples and collection IDs](docs/schemas.md). Running uses the for-my.space beta. The other eight schemas are VibeMarket proposals. Shared records include [private friends](lexicons/friend.json), [personal Spaces](lexicons/personal.json), [clubs](lexicons/community.json), [memberships](lexicons/membership.json) and [public boards](lexicons/board.json).
-
-</details>
+This example reads an existing music vault. Implement a real accessible review sheet and handle denial, missing Spaces and pagination using the [privacy guide](docs/privacy.md). Only offer creation with a separate edit grant on explicit request. An app receives the entire authorized Space. Use a source-side export for a subset.
 
 ## Pick your stack
 
@@ -75,70 +63,22 @@ Missing your category? [Suggest a schema](https://github.com/aPeterHeise/vibemar
 
 Use OAuth in user-facing apps. Outside the browser, bring your platform's OAuth session and connect its signed requests to the SDK. App passwords are for development with public data only. They cannot open Spaces. Never collect a user's main password.
 
-**New in Kotlin v0.4.0** · [Read a shared Space across account servers](docs/android.md#read-a-shared-space). Try a private friend feed or a moderated group feed with local test servers.
+[Account providers](docs/providers.md) · [Nine activity schemas](docs/schemas.md) · [Read a shared Space in Kotlin](docs/android.md#read-a-shared-space) · [Public communities and legacy contacts](docs/people.md)
 
-## First integration
+## Compliance support
+
+Vault requires the app to supply a decision handler, checks the session grant, checks the personal policy and stops on refusal. The PDS enforces its OAuth scopes. A developer controls their own code. The SDK cannot certify that a dialog was truthful or delete downstream copies. Hosted receipts, cross-app revocation and legal workflows are proposed services. See the [control matrix](docs/privacy.md).
+
+## Run locally
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.1/vibemarket-sdk-0.4.1.tgz @atproto/oauth-client-browser@0.6.0
+npm ci
+npm test
+npm ci --prefix examples/switch
+npm run demo
 ```
 
-In a browser module on `http://127.0.0.1`, with a button named `login`:
-
-```ts
-import { providers } from "vibemarket-sdk"
-import { browserLogin, clubScope, privateScope } from "vibemarket-sdk/browser"
-
-const auth = await browserLogin(`atproto ${clubScope} ${privateScope}`)
-const sdk = auth.sdk
-if (!sdk) {
-  document.getElementById("login")!.onclick = () => auth.signIn(providers.vibe)
-} else {
-  console.log("My existing clubs", (await sdk.memberships()).records)
-}
-```
-
-After sign-in, connect these actions to separate buttons. Publishing a club and joining one are public actions. A private save never falls back to the public repository.
-
-```ts
-// App A, after the organizer approves the listing
-const club = await sdk.publishSpace("Isar Run Club", "running")
-await sdk.joinOnce(club.uri)
-
-// Once per account, when the user chooses to enable private storage
-await sdk.createPrivateSpace()
-await sdk.save({ kind: "running", day: "2026-06-30", meters: 5000, seconds: 1500 })
-
-// App B, after a fresh sign-in and consent with the same DID
-const library = await sdk.openLibrary("running")
-if (library.activities.status === "ok") {
-  const runs = library.activities.records
-  // On "Load more", call library.activities.next?.() and append the new rows.
-}
-```
-
-For a group with its **own DID, roles and group host**, use [Atmosphere Groups](docs/providers.md). The lightweight public club above is a pair of open records. It represents a voluntary affiliation and cannot enforce admission.
-
-[Open a library](docs/people.md#1-open-the-library) to display records after sign-in. It reads one page each of memberships, friends and activities. Each list has a status and its own continuation. Keep `portability` for count-only checks.
-
-## Find people and recover a community
-
-```ts
-const page = await sdk.searchPeople("Mira")
-const membership = await sdk.findMembership(clubUri)
-
-// Call only after the user picks a search result and confirms
-const saveContact = (did: string) => sdk.addFriendOnce(did)
-```
-
-[Walk through all five languages](docs/people.md). Search uses a configurable public index. You can also resolve a full handle. Private contacts, public memberships and private activities each have their own recovery status.
-
-## What travels
-
-- **Identity** uses the DID. A handle can change. People must consent in each app. The SDK cannot transfer existing email users or enroll people silently.
-- **Friends** are a personal address book. Public follows use Bluesky's existing graph. Neither implies mutual acceptance.
-- **Activities** use [nine schemas](docs/schemas.md). Runs use the community's for-my.space beta. GPS, biometrics and exact start times are omitted. Dating profiles have no public helper.
-- **Community** data can live in public repositories or an independent Atmosphere Group. Indexing all members, moderation operations, real-time aggregation and billing require separate infrastructure.
+The local demo uses synthetic accounts and a loopback PDS. It demonstrates the older mixed library. For a new integration start with Vault. Existing raw clients and the mixed library remain compatible. They require separate privacy review and do not inherit Vault checks.
 
 ## Build with an agent
 

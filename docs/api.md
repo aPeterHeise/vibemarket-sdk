@@ -1,5 +1,7 @@
 # API field guide
 
+For new features use [Vault](privacy.md) for a dedicated personal Space and a required action review. The direct client below has no built-in review step.
+
 Method names below use TypeScript spelling. Python uses snake_case and takes the activity kind plus keyword fields. Swift and the JVM clients use Activity cases or classes.
 
 | Intent | Call | Visibility |

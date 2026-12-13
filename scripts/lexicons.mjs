@@ -77,3 +77,11 @@ write("board", {
     ].map((k) => ns + k),
   ],
 });
+for (const kind of ["running", "friend", ...Object.keys(activities)]) {
+  write("vault." + kind, {
+    type: "space",
+    title: "VibeMarket · " + kind,
+    key: "literal:self",
+    collections: [kind === "running" ? "space.for-my.activity" : ns + kind],
+  });
+}

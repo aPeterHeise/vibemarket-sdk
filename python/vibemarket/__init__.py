@@ -481,3 +481,121 @@ class Client:
             "memberships": check(self.memberships),
             "activities": check(lambda cursor: self.activities(kind, cursor)),
         }
+
+
+@dataclass(frozen=True)
+class Review:
+    operator: str
+    purpose: str
+    did: str
+    destination: str
+    collection: str
+    action: str
+    preview: str
+
+
+def vault_scope(kind, access="read"):
+    collection = NS + "friend" if kind == "friend" else TYPES[kind]
+    if access == "publish" and kind not in ("friend", "dating"):
+        return f"atproto repo:{collection}?action=create"
+    if access not in ("read", "edit"):
+        raise ValueError("Invalid access")
+    return (
+        f"atproto space:{NS}vault.{kind}?skey=self"
+        f"&collection={collection}&action=read_self"
+        + ("&action=create&action=delete&manage=create" if access == "edit" else "")
+    )
+
+
+class Vault:
+    """One category and one OAuth session. Review must explicitly return True."""
+
+    def __init__(self, did, send, *, kind, access, operator, purpose, granted_scope, review):
+        if not operator.strip() or not purpose.strip() or not callable(review):
+            raise ValueError("Missing review context")
+        if sorted(granted_scope.split(" ")) != sorted(vault_scope(kind, access).split(" ")):
+            raise ValueError("Scope mismatch")
+        self._client = Client(did, send)
+        self._kind, self._access = kind, access
+        self._operator, self._purpose, self._review = operator, purpose, review
+        self._collection = NS + "friend" if kind == "friend" else TYPES[kind]
+        self._closed = False
+
+    @property
+    def space(self):
+        return f"at:space/{self._client.did}/{NS}vault.{self._kind}/self"
+
+    def close(self):
+        self._closed = True
+
+    def _check(self):
+        if self._closed:
+            raise VibeError(403, "Closed")
+
+    def _approve(self, action, data):
+        self._check()
+        public = action == "publish"
+        if public != (self._access == "publish") or (self._access == "read" and action != "read"):
+            raise VibeError(403, "AccessDenied")
+        preview = json.dumps(data, ensure_ascii=False) if isinstance(data, dict) else data
+        request = Review(self._operator, self._purpose, self._client.did,
+                         "public" if public else self.space, self._collection, action, preview)
+        if self._review(request) is not True:
+            raise VibeError(403, "Declined")
+
+    def _call(self, method, data, write=False):
+        self._check()
+        result = self._client._rpc(method, data, write)
+        self._check()
+        return result
+
+    def _target(self):
+        return dict(repo=self._client.did, collection=self._collection)
+
+    def _verify(self):
+        info = self._call("space.getSpace", dict(space=self.space))
+        if info["space"] != self.space or info["policy"]["$type"] != POLICY:
+            raise VibeError(403, "UnexpectedSpace")
+
+    def create(self):
+        body = dict(spaceType=NS + "vault." + self._kind, skey="self", policy={"$type": POLICY})
+        self._approve("createSpace", body)
+        if self._call("space.createSpace", body, True)["space"] != self.space:
+            raise VibeError(403, "UnexpectedSpace")
+        return self.space
+
+    def list(self, cursor=None):
+        self._approve("read", "All own records in this Space")
+        self._verify()
+        params = dict(self._target(), space=self.space)
+        if cursor is not None:
+            params["cursor"] = cursor
+        return self._call("space.listRecords", params)
+
+    def _write(self, record, public):
+        body = dict(self._target(), record=record)
+        if not public:
+            body["space"] = self.space
+        self._approve("publish" if public else "save", body)
+        if not public:
+            self._verify()
+        return self._call("repo.createRecord" if public else "space.createRecord", body, True)
+
+    def save(self, **fields):
+        return self._write(activity(self._kind, **fields), False)
+
+    def publish(self, **fields):
+        return self._write(activity(self._kind, **fields), True)
+
+    def save_contact(self, subject):
+        if self._kind != "friend":
+            raise ValueError("Expected a friend vault")
+        return self._write(_record(self._collection, subject=_did(subject)), False)
+
+    def remove(self, rkey):
+        if not re.fullmatch(r"[a-zA-Z0-9._~:-]{1,512}", rkey) or rkey in (".", ".."):
+            raise ValueError("Invalid key")
+        body = dict(self._target(), space=self.space, rkey=rkey)
+        self._approve("remove", body)
+        self._verify()
+        return self._call("space.deleteRecord", body, True)

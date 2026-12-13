@@ -1,0 +1,14 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.vault.music",
+  "defs": {
+    "main": {
+      "type": "space",
+      "title": "VibeMarket · music",
+      "key": "literal:self",
+      "collections": [
+        "de.pheise.vibemarket.music"
+      ]
+    }
+  }
+}

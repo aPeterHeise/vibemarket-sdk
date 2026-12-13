@@ -1,0 +1,14 @@
+{
+  "lexicon": 1,
+  "id": "de.pheise.vibemarket.vault.friend",
+  "defs": {
+    "main": {
+      "type": "space",
+      "title": "VibeMarket · friend",
+      "key": "literal:self",
+      "collections": [
+        "de.pheise.vibemarket.friend"
+      ]
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Web · Sign in and find your clubs
 
+**Start with [Vault and the review flow](privacy.md)** for new private features. The direct client examples below demonstrate lower-level APIs. They do not enforce user review. The legacy personal library shares a single read boundary across all categories and contacts.
+
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
 **Goal** — show existing memberships after a user signs in. You need Node 24, a browser with WebCrypto and a test handle. Try the [playground](../examples/browser) first with `npm ci && npm run browser`. Use the printed 127.0.0.1 URL. A localhost redirect needs to return to the exact same browser origin.
@@ -7,7 +9,7 @@
 ## 1. Install in your app
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.1/vibemarket-sdk-0.4.1.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-sdk-0.5.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 This is ESM. The core works without the browser OAuth peer. Import the browser module only on the client. A bundler such as Vite resolves the package imports.
@@ -24,9 +26,9 @@ Run the following in a browser module on page load, including the redirect back 
 
 ```js
 import { providers } from "vibemarket-sdk"
-import { browserLogin, clubScope, privateScope } from "vibemarket-sdk/browser"
+import { browserLogin } from "vibemarket-sdk/browser"
 
-const auth = await browserLogin(`atproto ${clubScope} ${privateScope}`)
+const auth = await browserLogin("atproto")
 const sdk = auth.sdk
 const login = document.querySelector("#signin")
 login.hidden = Boolean(sdk)
@@ -52,7 +54,7 @@ An empty list is normal for a new identity. Pass a handle to `auth.signIn` for e
 
 ## 3. Verify portability
 
-Publish one test club and join it using the README snippet. Open a second app or a fresh browser profile, sign in with the same account and compare the community URI. Try another DID and check the first account's list is gone. Add a personal Space once, then use `sdk.addFriend(friendDid)` and `sdk.friends()` to repeat the test privately.
+Publish one test club and join it using the README snippet. Open a second app or a fresh browser profile, sign in with the same account and compare the community URI. Try another DID and check the first account's list is gone. For a separate private feature use the friend vault and a fresh scoped grant.
 
 ## 4. Ship on HTTPS
 
@@ -76,7 +78,7 @@ Check [AT Protocol OAuth](https://atproto.com/guides/about-oauth) and [security 
 
 ## Open a library
 
-For a screen showing all three lists after OAuth, use this in place of the membership loop above.
+Legacy migration only. This requires a separate broad authorization to the whole personal library. The identity example above cannot read private records.
 
 ```ts
 const library = await sdk.openLibrary("running")
