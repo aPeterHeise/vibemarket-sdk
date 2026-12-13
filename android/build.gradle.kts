@@ -1,11 +1,19 @@
-plugins { kotlin("jvm") version "2.2.20" }
+plugins { alias(libs.plugins.kotlin.jvm) }
 repositories { mavenCentral() }
-version = "0.4.0"
+version = "0.4.1"
 group = "de.pheise"
 dependencies {
-    compileOnly("org.json:json:20250517")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-    testImplementation("org.json:json:20250517")
+    compileOnly(libs.json)
+    implementation(libs.coroutines)
+    implementation(libs.annotations)
+    testImplementation(libs.json)
+    testImplementation(platform(libs.junit.bom))
     testImplementation(kotlin("test"))
+    testRuntimeOnly(libs.junit.launcher)
 }
-kotlin { jvmToolchain(17) }
+tasks.test { useJUnitPlatform() }
+kotlin {
+    jvmToolchain(17)
+    // Keep the library metadata readable by existing Kotlin 2.2 consumers.
+    compilerOptions.languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
+}

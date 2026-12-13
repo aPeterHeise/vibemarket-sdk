@@ -3,5 +3,5 @@ Includes Kotlin standard library, Kotlin coroutines and annotations by JetBrains
 https://github.com/JetBrains/kotlin
 https://github.com/Kotlin/kotlinx.coroutines
 https://github.com/JetBrains/java-annotations
-Includes org.json:json 20250517 (public domain).
+Includes org.json:json 20260814 (public domain).
 https://github.com/stleary/JSON-java

@@ -2,13 +2,16 @@ plugins { kotlin("jvm") }
 repositories { mavenCentral() }
 dependencies {
     implementation(project(":"))
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-    implementation("org.json:json:20250517")
-    testImplementation("junit:junit:4.13.2")
+    implementation(libs.coroutines)
+    implementation(libs.json)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
 }
+tasks.test { useJUnitPlatform() }
 kotlin { jvmToolchain(17) }
 tasks.register<Jar>("standalone") {
-    archiveFileName.set("vibemarket-java-0.4.0.jar")
+    archiveFileName.set("vibemarket-java-${rootProject.version}.jar")
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(sourceSets.main.get().output)
     dependsOn(configurations.runtimeClasspath)

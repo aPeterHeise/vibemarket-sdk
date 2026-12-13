@@ -2,13 +2,13 @@
 
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Use Android API 26+ with Java 17 and Kotlin 2.2.20 or newer. Download [the Kotlin JAR](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.0/vibemarket-0.4.0.jar) into app/libs. Android supplies org.json. The standalone Java JAR is for servers.
+Use Android API 26+ with Java 17 and Kotlin 2.2.20 or newer. Download [the Kotlin JAR](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.4.1/vibemarket-0.4.1.jar) into app/libs. Android supplies org.json. The standalone Java JAR is for servers.
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation(files("libs/vibemarket-0.4.0.jar"))
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation(files("libs/vibemarket-0.4.1.jar"))
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
 ```
 
@@ -36,7 +36,7 @@ val privateList = sdk.friends().getJSONArray("records")
 
 Use a lifecycle-aware scope. On a new screen call `sdk.activities(Category.RUNNING)` and check distance is "5000". A failed private request must leave the public feed unchanged.
 
-For a separate group account, call `Providers.createGroup(Providers.GRAIN, ::authorize)`. Your suspending authorize function takes issuer, scope and prompt strings and returns a group-bound VibeMarket. See [provider setup](providers.md) for permissions and consent. For a plain Kotlin JVM project also include org.json:json:20250517.
+For a separate group account, call `Providers.createGroup(Providers.GRAIN, ::authorize)`. Your suspending authorize function takes issuer, scope and prompt strings and returns a group-bound VibeMarket. See [provider setup](providers.md) for permissions and consent. For a plain Kotlin JVM project also include org.json:json:20260814.
 
 ## Open a library
 

@@ -1,5 +1,14 @@
 {
   "dependencies": {
     "@atproto/pds": "^0.7.0"
+  },
+  "overrides": {
+    "@atproto/aws": {
+      "@aws-sdk/lib-storage": "3.1189.0",
+      "@aws-sdk/s3-request-presigner": "3.1189.0"
+    },
+    "@atproto/pds": {
+      "nodemailer": "10.6.6"
+    }
   }
 }
