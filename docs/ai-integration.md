@@ -1,6 +1,8 @@
 # Add VibeMarket to your app
 
-Paste the following into your coding agent from the root of your app. Change the first line to fit your project. You can also save the instructions in your project’s agent guidance file.
+Use the [website prompt builder](https://vibemarket.pheise.de/#developers) to choose a language, category and providers. The generated prompt includes a private friends list, people search and membership recovery. Use your selected settings in place of the running example below.
+
+For a running club, paste the following into your coding agent from the root of your app. You can also save the instructions in your project’s agent guidance file.
 
 ```text
 Integrate VibeMarket SDK v0.4.0 for a running club. Detect my stack.
@@ -23,13 +25,17 @@ For an existing shared Space on Kotlin, follow docs/android.md. Configure
 trusted origins, request read access for the intended Space and explain
 that collection filters do not restrict read grants. Apply moderation before
 display, render visibleRecords and close the reader on session changes.
-Discard pages and continuations on sign-out. Offer searchPeople and resolveHandle.
-Explain which public index receives searches. Confirm the selected DID.
-Use findFriend and addFriendOnce privately. Use findMembership and joinOnce
-for public affiliations only after confirmation. Use Python snake_case.
-Read existing memberships on sign-in. Paginate. Show loading, empty, retry,
-permission-denied and sign-out states. Clear user data from the UI on logout.
-Create a personal Space only with consent. Add private friends by DID.
+Implement a private Friends screen in the existing UI. Render the library's
+friends list, deduplicate by DID and load further pages on demand. Include
+searchPeople and resolveHandle. Explain which public index receives queries.
+Confirm the person and DID. Use findFriend for saved status, addFriendOnce
+to save privately and removeFriend with the saved record key after confirmation.
+Refresh after changes. Saving a contact must never trigger an invitation,
+a public follow or an access grant. Ask before creating a personal Space.
+Recover existing memberships. Use findMembership and joinOnce for public
+affiliations only after confirmation. Show group admission separately.
+Use Python snake_case. Show loading, empty, retry and permission-denied states.
+Clear user data, pending results and continuations on sign-out or session change.
 Use space.for-my.activity for running. Never send GPS, biometrics or a dating
 profile into public records. Show exactly what will be published, then obtain
 confirmation. If Spaces are unavailable, keep drafts local or fail closed.
