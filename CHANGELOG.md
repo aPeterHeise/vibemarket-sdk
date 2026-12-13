@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 · 2026-12-13
+
+- Accept the reference PDS’s resolved Space authority only when it exactly matches the verified account DID. Use this release for OAuth vaults. v0.5.0 rejects that form of the grant.
+
 ## 0.5.0 · 2026-12-13
 
 - Add reviewed Vault clients for TypeScript, Swift, Kotlin, Java and Python. Dedicated personal Spaces for nine activity types and contacts isolate read permissions. Public creation uses a separate grant.

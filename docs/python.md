@@ -9,7 +9,7 @@ Python 3.10+ and the standard library are enough. Create a virtual environment a
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-0.5.0-py3-none-any.whl
+python -m pip install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.1/vibemarket-0.5.1-py3-none-any.whl
 ```
 
 ## Read existing public memberships

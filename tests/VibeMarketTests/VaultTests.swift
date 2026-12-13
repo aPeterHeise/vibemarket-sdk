@@ -2,6 +2,16 @@ import XCTest
 import VibeMarket
 
 final class VaultTests: XCTestCase {
+  func testAuthority() throws {
+    let grant = try Vault.scope("music")
+    func open(_ did: String) throws -> Vault {
+      try Vault(did: "did:plc:a", kind: "music", access: .read, operatorName: "Example",
+        purpose: "Listen", grantedScope: grant.replacingOccurrences(of: "?skey=", with: "?authority=" + did + "&skey="),
+        send: { _,_ in Data() }, review: { _ in false })
+    }
+    XCTAssertNoThrow(try open("did:plc:a"))
+    XCTAssertThrowsError(try open("did:plc:b"))
+  }
   func testReview() async throws {
     XCTAssertThrowsError(try Vault.scope("friend", .publish))
     let grant = try Vault.scope("music", .publish)

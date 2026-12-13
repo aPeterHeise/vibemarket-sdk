@@ -50,7 +50,7 @@ flowchart TB
 
 ## Wiring the same decision in five languages
 
-Use the verified DID, actual granted scope from the OAuth session and its signed transport. Never substitute the requested scope for the returned scope. Include all planned scopes in HTTPS client metadata, request one feature per session and reauthorize on a mismatch. Vault compares exact scope tokens, ignoring token order. An equivalent but differently serialized token may require a new grant. Bind one vault to one account and close it on logout, revocation or account change.
+Use the verified DID, actual granted scope from the OAuth session and its signed transport. Never substitute the requested scope for the returned scope. Include all planned scopes in HTTPS client metadata, request one feature per session and reauthorize on a mismatch. Vault compares exact scope tokens, ignoring token order. From 0.5.1, the reference PDS can expand the implicit self authority to the verified account DID. Any other authority is rejected. An equivalent but differently serialized token may require a new grant. Bind one vault to one account and close it on logout, revocation or account change.
 
 The following snippets assume your app supplies a signed transport and a review screen. Each reviewer receives operator, purpose, DID, action, collection, destination and preview. Only an explicit positive decision proceeds. A callback that always returns true removes the user protection. On servers, await a verified user decision for the same operation. Never let a background task invent approval.
 

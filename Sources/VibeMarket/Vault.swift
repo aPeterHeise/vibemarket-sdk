@@ -36,7 +36,9 @@ public actor Vault {
   public init(did: String, kind: String, access: Access, operatorName: String, purpose: String,
               grantedScope: String, send: @escaping Transport, review: @escaping Reviewer) throws {
     let expected = try Self.scope(kind, access)
-    guard grantedScope.components(separatedBy: " ").sorted() == expected.components(separatedBy: " ").sorted(),
+    let resolved = expected.replacingOccurrences(of: "?skey=", with: "?authority=" + did + "&skey=")
+    let grant = grantedScope.components(separatedBy: " ").sorted()
+    guard [expected, resolved].contains(where: { grant == $0.components(separatedBy: " ").sorted() }),
           !operatorName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
           !purpose.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw VibeError.invalidInput }
     self.did = try Client(did: did, send: send).did

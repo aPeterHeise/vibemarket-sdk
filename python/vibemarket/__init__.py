@@ -513,7 +513,9 @@ class Vault:
     def __init__(self, did, send, *, kind, access, operator, purpose, granted_scope, review):
         if not operator.strip() or not purpose.strip() or not callable(review):
             raise ValueError("Missing review context")
-        if sorted(granted_scope.split(" ")) != sorted(vault_scope(kind, access).split(" ")):
+        expected = vault_scope(kind, access)
+        resolved = expected.replace("?skey=", f"?authority={_did(did)}&skey=")
+        if all(sorted(granted_scope.split(" ")) != sorted(s.split(" ")) for s in (expected, resolved)):
             raise ValueError("Scope mismatch")
         self._client = Client(did, send)
         self._kind, self._access = kind, access

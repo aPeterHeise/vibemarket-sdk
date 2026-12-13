@@ -18,7 +18,8 @@ class VaultTest {
         assertFails { client(grant+" repo:other",true) }
         assertFails { Vault.scope("dating",Access.PUBLISH) }
         assertFails { client(grant,false).list() }
-        val vault = client(grant,true)
+        assertFails { client(grant.replace("?skey=", "?authority=did:plc:b&skey="),true) }
+        val vault = client(grant.replace("?skey=", "?authority=$did&skey="),true)
         val song = Activity.Song("Artist","Track")
         assertFails { vault.publish(song) }
         assertEquals(0,count)

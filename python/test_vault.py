@@ -19,7 +19,9 @@ class VaultTests(unittest.TestCase):
             vault_scope("dating", "publish")
         with self.assertRaises(VibeError):
             make(False).list()
-        vault = make(True)
+        with self.assertRaises(ValueError):
+            make(True, grant.replace("?skey=", "?authority=did:plc:b&skey="))
+        vault = make(True, grant.replace("?skey=", "?authority=did:plc:a&skey="))
         with self.assertRaises(VibeError):
             vault.publish(artist="A", track="B")
         self.assertEqual(requests, [])

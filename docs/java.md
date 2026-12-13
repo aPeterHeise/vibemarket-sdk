@@ -4,9 +4,9 @@
 
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Use Java 17+. Download [vibemarket-java-0.5.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-java-0.5.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
+Use Java 17+. Download [vibemarket-java-0.5.1.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.1/vibemarket-java-0.5.1.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
 
-Save as Check.java and run `java -cp vibemarket-java-0.5.0.jar Check.java` in a terminal. Use a test app password for this public read.
+Save as Check.java and run `java -cp vibemarket-java-0.5.1.jar Check.java` in a terminal. Use a test app password for this public read.
 
 ```java
 import de.pheise.vibemarket.*;

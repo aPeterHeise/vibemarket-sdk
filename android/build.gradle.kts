@@ -1,6 +1,6 @@
 plugins { alias(libs.plugins.kotlin.jvm) }
 repositories { mavenCentral() }
-version = "0.5.0"
+version = "0.5.1"
 group = "de.pheise"
 dependencies {
     compileOnly(libs.json)

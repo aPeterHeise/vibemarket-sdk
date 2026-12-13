@@ -38,7 +38,11 @@ class Vault(
     init {
         require(operator.isNotBlank() && purpose.isNotBlank())
         require(did.matches(Regex("did:[a-z0-9]+:[A-Za-z0-9._:%-]+")))
-        require(grantedScope.split(" ").sorted() == scope(kind, access).split(" ").sorted()) { "Scope mismatch" }
+        val expected = scope(kind, access)
+        val resolved = expected.replace("?skey=", "?authority=$did&skey=")
+        require(listOf(expected, resolved).any { it.split(" ").sorted() == grantedScope.split(" ").sorted() }) {
+            "Scope mismatch"
+        }
     }
     val space = "at:space/$did/$prefix$kind/self"
     private val collection = kinds.getValue(kind)

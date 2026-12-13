@@ -4,12 +4,12 @@
 
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Use Android API 26+ with Java 17 and Kotlin 2.2.20 or newer. Download [the Kotlin JAR](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-0.5.0.jar) into app/libs. Android supplies org.json. The standalone Java JAR is for servers.
+Use Android API 26+ with Java 17 and Kotlin 2.2.20 or newer. Download [the Kotlin JAR](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.1/vibemarket-0.5.1.jar) into app/libs. Android supplies org.json. The standalone Java JAR is for servers.
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation(files("libs/vibemarket-0.5.0.jar"))
+    implementation(files("libs/vibemarket-0.5.1.jar"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
 ```

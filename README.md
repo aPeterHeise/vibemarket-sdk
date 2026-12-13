@@ -6,7 +6,7 @@
 
 **An AT Protocol wrapper for portable app data, Atmosphere Groups and privacy controls.** Use the same identity and record formats across TypeScript, Kotlin, Swift, Java and Python. Connect an existing OAuth session or start in a browser. No VibeMarket API key required.
 
-[Quickstart](#quickstart) · [Privacy and consent](docs/privacy.md) · [Release packages and SHA256SUMS](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.0) · [API](docs/api.md) · [Agent prompt](docs/ai-integration.md)
+[Quickstart](#quickstart) · [Privacy and consent](docs/privacy.md) · [Release packages and SHA256SUMS](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.1) · [API](docs/api.md) · [Agent prompt](docs/ai-integration.md)
 
 ## What you can ship
 
@@ -20,10 +20,10 @@
 
 ## Quickstart
 
-Install the [release](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.0) and check its SHA256SUMS. For a browser app use an HTTPS client metadata document or develop on 127.0.0.1.
+Install the [release](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.5.1) and check its SHA256SUMS. For a browser app use an HTTPS client metadata document or develop on 127.0.0.1.
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.0/vibemarket-sdk-0.5.0.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.5.1/vibemarket-sdk-0.5.1.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
 ```ts

@@ -115,3 +115,17 @@ test("publish sends only the exact preview, closed sessions cannot resume", asyn
   });
   await assert.rejects(closed.save(song), /Closed/);
 });
+
+test("the verified session DID can replace self but a foreign authority cannot", () => {
+  const resolved = (authority) =>
+    config.grantedScope.replace("?skey=", "?authority=" + authority + "&skey=");
+  assert.doesNotThrow(
+    () => new Vault({ ...config, grantedScope: resolved(did) }),
+  );
+  for (const other of ["did:plc:b", "*", "did:plc:a&authority=*"]) {
+    assert.throws(
+      () => new Vault({ ...config, grantedScope: resolved(other) }),
+      /ScopeMismatch/,
+    );
+  }
+});

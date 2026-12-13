@@ -52,6 +52,22 @@ export function vaultScope(kind: VaultKind, access: Access = "read") {
     (access === "edit" ? "&action=create&action=delete&manage=create" : "")
   );
 }
+/** The reference provider expands the implicit self authority at token issuance. */
+export function matchesVaultScope(
+  did: string,
+  kind: VaultKind,
+  access: Access,
+  granted: string,
+) {
+  if (!/^did:[a-z0-9]+:[A-Za-z0-9._:%-]+$/.test(did)) return false;
+  const expected = vaultScope(kind, access);
+  const sorted = granted.split(" ").sort().join(" ");
+  return [
+    expected,
+    expected.replace("?skey=", "?authority=" + did + "&skey="),
+  ].some((value) => value.split(" ").sort().join(" ") === sorted);
+}
+
 export interface VaultOptions {
   did: string;
   kind: VaultKind;
@@ -74,10 +90,7 @@ export class Vault {
       typeof o.review !== "function"
     )
       throw TypeError("Missing review context");
-    if (
-      o.grantedScope.split(" ").sort().join(" ") !==
-      vaultScope(o.kind, o.access).split(" ").sort().join(" ")
-    )
+    if (!matchesVaultScope(o.did, o.kind, o.access, o.grantedScope))
       throw new VibeError(403, "ScopeMismatch");
   }
   get space() {
