@@ -49,7 +49,7 @@ class TestSDK(unittest.TestCase):
         self.assertEqual(row["record"]["distance"], "5000")
         self.assertIn("space.createRecord", calls[-1])
         with self.assertRaises(ValueError):
-            sdk.publish("dating", introduction="hi", interest="Music")
+            sdk.publish("dating", introduction="hi", interest="Hiking")
         with self.assertRaises(ValueError):
             activity("running", meters=1, seconds=1, day="2026-06-30", gps="secret")
         self.assertEqual(len(calls), 2)

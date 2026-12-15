@@ -22,7 +22,13 @@ scripts/ios.sh
 
 [GitHub Actions](https://github.com/aPeterHeise/vibemarket-sdk/actions) builds both sets of packages. [GitHub Releases](https://github.com/aPeterHeise/vibemarket-sdk/releases) holds versioned downloads. Download SHA256SUMS alongside the assets. On macOS run `shasum -a 256 -c SHA256SUMS` in the folder containing all files. On Linux use `sha256sum -c SHA256SUMS`. For one file, compare its hash with the matching line.
 
+`npm test` also [checks the examples](../tests/examples.test.mjs). It compiles the TypeScript snippets from the README and developer guides against the package exports and checks the HTML for the controls referenced by the browser examples. To exercise the UI, follow the [quickstart](../README.md#quickstart) in a fresh directory.
+
 The reference-PDS demo exercises two real sessions in TypeScript with a local identity-directory stub. Its npm overrides update the AWS SDK and Nodemailer while the upstream dependencies pin older versions. The demo uses disk storage and sends no email. It does not test S3 or SMTP. Other language tests use injected transports. The browser playground exercises real OAuth providers, separately from CI. Never use a production account in automated tests.
+
+## Managed transfers
+
+The [new client](features.md) is covered by the TypeScript, Kotlin, Java, Swift and Python suites. For the signed provider checks, run `node ../atproto-service/provider/local-features.mjs .` from a built SDK checkout with the switch dependencies installed. The fixture creates a temporary PDS and loopback identity directory.
 
 ## Shared Space reads
 

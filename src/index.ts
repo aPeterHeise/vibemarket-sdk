@@ -171,7 +171,7 @@ export class VibeMarket {
   async joinOnce(uri: string) {
     return (await this.findMembership(uri)) ? null : this.join(uri);
   }
-  /** Read just the first page of each list, with independent session-bound continuations. */
+  /** @deprecated Mixed-library access. Use separate Vaults and request memberships independently. */
   async openLibrary(category: Category): Promise<PersonalLibrary> {
     return {
       did: this.did,
@@ -461,6 +461,7 @@ export const groupHosts = {
   grain: "https://groups.grain.social",
   atmosynth: "https://groups.atmosynth.at",
 } as const;
+/** @deprecated Grants access to the entire mixed library. Use vaultScope for one feature. */
 export const privateScope =
   "space:" +
   personal +
@@ -641,3 +642,5 @@ export async function resolveHandle(handle: string, index = publicIndex) {
 }
 
 export * from "./vault.js";
+
+export * from "./features.js";

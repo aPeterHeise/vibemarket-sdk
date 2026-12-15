@@ -4,12 +4,12 @@
 
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Use Android API 26+ with Java 17 and Kotlin 2.2.20 or newer. Download [the Kotlin JAR](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.6.0/vibemarket-0.6.0.jar) into app/libs. Android supplies org.json. The standalone Java JAR is for servers.
+Use Android API 26+ with Java 17 and Kotlin 2.2.20 or newer. Download [the Kotlin JAR](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.7.0/vibemarket-0.7.0.jar) into app/libs. Android supplies org.json. The standalone Java JAR is for servers.
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation(files("libs/vibemarket-0.6.0.jar"))
+    implementation(files("libs/vibemarket-0.7.0.jar"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
 ```
@@ -27,6 +27,8 @@ suspend fun check(handle: String, appPassword: String): Int {
 
 For production, launch your AT Protocol OAuth coordinator in a system browser. Build a client from its verified DID and signed request callback. Here signedJson is your adapter, returning JSONObject and throwing for HTTP errors.
 
+**Legacy migration only.** The following direct client uses the mixed Space. New apps should follow the [dedicated Vault example](privacy.md) for this language.
+
 ```kotlin
 val sdk = VibeMarket(sessionDid) { path, body -> signedJson(path, body) }
 // Once, after opting in to private storage
@@ -42,7 +44,7 @@ For a separate group account, call `Providers.createGroup(Providers.GRAIN, ::aut
 
 ## Public group profiles
 
-In Kotlin 0.6.0 a signed-out screen needs only a group DID. Import `de.pheise.vibemarket.*` and call this in a coroutine.
+Since Kotlin 0.6.0 a signed-out screen needs only a group DID. Import `de.pheise.vibemarket.*` and call this in a coroutine.
 
 ```kotlin
 val result = publicGroupProfile(groupDid) // Grain
@@ -122,6 +124,8 @@ Supply a schema-valid record with matching `$type`. Both calls return the same U
 Policy checks and writes are separate requests. An administrator can change the audience during or after a write. Private Spaces use access permissions and lack end-to-end encryption. Keep sensitive data out of group records. Deleting a record cannot recall copies already read.
 
 ## Open a library
+
+**Deprecated.** Use this section only to migrate existing mixed libraries. For new apps use [Vault](privacy.md) for full access to a dedicated Space or [managed transfers](features.md) for selected records.
 
 In a lifecycle-aware coroutine after OAuth, replace the count scan and manual page loop with one library. Keep the current page in screen state.
 

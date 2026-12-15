@@ -52,7 +52,7 @@ final class ClientTests: XCTestCase {
     }
     _ = try await sdk.save(.run(meters: 5000, seconds: 1500, day: "2026-06-30"))
     do {
-      _ = try await sdk.publish(.dateProfile(introduction: "Hello", interest: "music"))
+      _ = try await sdk.publish(.dateProfile(introduction: "Hello", interest: "hiking"))
       XCTFail()
     } catch VibeError.privateOnly {}
   }

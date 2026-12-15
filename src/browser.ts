@@ -1,5 +1,6 @@
 import { BrowserOAuthClient } from "@atproto/oauth-client-browser";
 import {
+  FeatureClient,
   Vault,
   type VaultOptions,
   collections,
@@ -32,8 +33,27 @@ export async function browserLogin(
   });
   const result = await client.init();
   const session = result?.session;
+  let features: FeatureClient | undefined;
+  let closed = false;
+  function closeFeatures() {
+    closed = true;
+    features?.close();
+  }
   return {
     state: result?.state,
+    async features() {
+      if (!session || session.serverMetadata.issuer !== providers.vibe)
+        throw new Error("Connect a Vibe ID session first");
+      const { scope } = await session.getTokenInfo();
+      if (closed) throw new Error("Session closed");
+      features?.close();
+      features = new FeatureClient(
+        session.did,
+        scope,
+        session.fetchHandler.bind(session),
+      );
+      return features;
+    },
     async vault(options: Omit<VaultOptions, "send" | "did" | "grantedScope">) {
       if (!session) throw new Error("Sign in first");
       const { scope: grantedScope } = await session.getTokenInfo();
@@ -65,7 +85,13 @@ export async function browserLogin(
         scope: groupScope,
         state: "create-group",
       }),
-    signOut: () => session?.signOut(),
-    dispose: () => client.dispose(),
+    signOut: () => {
+      closeFeatures();
+      return session?.signOut();
+    },
+    dispose: () => {
+      closeFeatures();
+      client.dispose();
+    },
   };
 }

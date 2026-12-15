@@ -9,44 +9,81 @@
 ## 1. Install in your app
 
 ```sh
-npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.6.0/vibemarket-sdk-0.6.0.tgz @atproto/oauth-client-browser@0.6.0
+npm install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.7.0/vibemarket-sdk-0.7.0.tgz @atproto/oauth-client-browser@0.6.0
 ```
 
-This is ESM. The core works without the browser OAuth peer. Import the browser module only on the client. A bundler such as Vite resolves the package imports.
+This is ESM. The core works without the browser OAuth peer. Import the browser module only on the client. For a fresh project follow the [Vite setup](../README.md#quickstart) and use the two files below in place of the running example.
 
 ## 2. Add a login button and a list
 
+Save as `index.html`.
+
 ```html
-<button id="signin">Sign in with Vibe ID</button>
+<!doctype html>
+<title>My clubs</title>
+<button id="signin" hidden>Sign in with Vibe ID</button>
 <button id="logout" hidden>Sign out</button>
+<button id="retry" hidden>Retry</button>
+<p id="status" role="status">Opening…</p>
 <ul id="clubs"></ul>
+<script type="module" src="./main.js"></script>
 ```
 
-Run the following in a browser module on page load, including the redirect back from your provider.
+Save as `main.js`. Run `npx vite --host 127.0.0.1` and use the printed URL, including on the redirect back from your provider.
 
 ```js
 import { providers } from "vibemarket-sdk"
 import { browserLogin } from "vibemarket-sdk/browser"
 
-const auth = await browserLogin("atproto")
-const sdk = auth.sdk
 const login = document.querySelector("#signin")
-login.hidden = Boolean(sdk)
-login.onclick = () => auth.signIn(providers.vibe)
-if (sdk) {
+const retry = document.querySelector("#retry")
+const status = document.querySelector("#status")
+const clubs = document.querySelector("#clubs")
+let active = true
+retry.onclick = () => location.reload()
+try {
+  const auth = await browserLogin("atproto")
+  const sdk = auth.sdk
+  login.hidden = Boolean(sdk)
+  login.onclick = async () => {
+    try { await auth.signIn(providers.vibe) }
+    catch { status.textContent = "Sign-in failed. Try again." }
+  }
   const logout = document.querySelector("#logout")
-  logout.hidden = false
-  logout.onclick = async () => { await auth.signOut(); location.reload() }
+  logout.hidden = !sdk
+  logout.onclick = async () => {
+    active = false
+    clubs.replaceChildren()
+    status.textContent = "Signing out…"
+    try { await auth.signOut() } finally { location.reload() }
+  }
+  status.textContent = sdk ? "Loading clubs…" : ""
+  const seen = new Set()
   let cursor
-  do {
+  while (sdk) {
     const page = await sdk.memberships(cursor)
+    if (!active) break
     for (const {value} of page.records) {
+      if (typeof value.community !== "string") continue
       const row = document.createElement("li")
       row.textContent = value.community
-      document.querySelector("#clubs").append(row)
+      clubs.append(row)
     }
     cursor = page.cursor
-  } while (cursor)
+    if (!cursor) {
+      status.textContent = clubs.childElementCount ? "" : "No clubs yet."
+      break
+    }
+    if (seen.has(cursor)) throw new Error("Repeated cursor")
+    seen.add(cursor)
+  }
+} catch (error) {
+  if (active) {
+    status.textContent = [401, 403].includes(error.status)
+      ? "Access denied. Check your sign-in."
+      : "Could not finish loading clubs."
+    retry.hidden = false
+  }
 }
 ```
 
@@ -54,11 +91,11 @@ An empty list is normal for a new identity. Pass a handle to `auth.signIn` for e
 
 ## 3. Verify portability
 
-Publish one test club and join it using the README snippet. Open a second app or a fresh browser profile, sign in with the same account and compare the community URI. Try another DID and check the first account's list is gone. For a separate private feature use the friend vault and a fresh scoped grant.
+Run the [local demo](../README.md#run-locally) to create and join a synthetic club without public writes. In the browser, use an account with an existing public membership. Open a fresh browser profile, sign in with the same account and compare the community URI. Try another DID and check the first account's list is gone.
 
 ## 4. Ship on HTTPS
 
-Serve OAuth metadata as application/json at an HTTPS URL under your own origin. Use the same URL as client_id and as the second argument to browserLogin. Replace the example URLs and set scope to the union of all scopes your app actually uses. This example is for public clubs only, so call browserLogin with `atproto ${clubScope}` and omit private UI.
+Serve OAuth metadata as application/json at an HTTPS URL under your own origin. Replace the example URLs and call `browserLogin("atproto", "https://example.org/client-metadata.json")` with your own client ID. The public membership reader needs only identity. For other features include their scopes in metadata and request them separately at sign-in.
 
 ```json
 {
@@ -70,7 +107,7 @@ Serve OAuth metadata as application/json at an HTTPS URL under your own origin. 
   "response_types":["code"],
   "token_endpoint_auth_method":"none",
   "dpop_bound_access_tokens":true,
-  "scope":"atproto repo:de.pheise.vibemarket.community repo:de.pheise.vibemarket.membership"
+  "scope":"atproto"
 }
 ```
 
@@ -78,7 +115,9 @@ Check [AT Protocol OAuth](https://atproto.com/guides/about-oauth) and [security 
 
 ## Open a library
 
-Legacy migration only. This requires a separate broad authorization to the whole personal library. The identity example above cannot read private records.
+**Deprecated.** Use this section only to migrate existing mixed libraries. For new apps use [Vault](privacy.md) for full access to a dedicated Space or [managed transfers](features.md) for selected records.
+
+Legacy migration only. This requires a separate broad authorization to the whole personal library. Import `privateScope` from `vibemarket-sdk/browser` and request `browserLogin("atproto " + privateScope)` on a separate route. Use the signed-in `sdk` from that session below. The identity example above cannot read private records.
 
 ```ts
 const library = await sdk.openLibrary("running")

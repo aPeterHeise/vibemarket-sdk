@@ -4,9 +4,9 @@
 
 **Recommended provider** · [Create a Vibe ID](https://vibemarket.pheise.de/account), then return here to sign in. Existing Eurosky, Bluesky and self-hosted accounts can use their own [provider or handle](providers.md). Use credentials only with the provider that issued them.
 
-Use Java 17+. Download [vibemarket-java-0.6.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.6.0/vibemarket-java-0.6.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
+Use Java 17+. Download [vibemarket-java-0.7.0.jar](https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.7.0/vibemarket-java-0.7.0.jar) into the working directory. This standalone JAR includes the Kotlin engine, standard library, coroutines and org.json. Do not also add the Android JAR.
 
-Save as Check.java and run `java -cp vibemarket-java-0.6.0.jar Check.java` in a terminal. Use a test app password for this public read.
+Save as Check.java and run `java -cp vibemarket-java-0.7.0.jar Check.java` in a terminal. Use a test app password for this public read.
 
 ```java
 import de.pheise.vibemarket.*;
@@ -26,6 +26,8 @@ class Check {
 
 For production inject a per-user OAuth session. Implement SignedRequest with a function taking the relative path and nullable JSONObject body and returning CompletableFuture&lt;JSONObject&gt;. Complete exceptionally for HTTP failures. Do not block your event loop.
 
+**Legacy migration only.** The following direct client uses the mixed Space. New apps should follow the [dedicated Vault example](privacy.md) for this language.
+
 ```java
 var sdk = new SocialClient(sessionDid, this::signedJson);
 var run = new Activity.Run(5000, 1500, java.time.LocalDate.parse("2026-06-30"));
@@ -38,6 +40,8 @@ sdk.save(run)
 Close the client after outstanding operations finish. For Atmosphere Group creation, use `SocialClient.createGroup(Providers.GRAIN, this::authorize)` with a callback returning a future of the signed group client. See [provider setup](providers.md).
 
 ## Open a library
+
+**Deprecated.** Use this section only to migrate existing mixed libraries. For new apps use [Vault](privacy.md) for full access to a dedicated Space or [managed transfers](features.md) for selected records.
 
 With the OAuth client open, use the future returned by the library directly. Keep each page until the user asks for more.
 

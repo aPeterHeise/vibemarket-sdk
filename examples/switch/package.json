@@ -1,6 +1,8 @@
 {
   "dependencies": {
-    "@atproto/pds": "^0.7.0"
+    "@atproto/oauth-scopes": "0.6.0",
+    "@atproto/pds": "^0.7.0",
+    "@atproto/syntax": "0.8.0"
   },
   "overrides": {
     "@atproto/aws": {

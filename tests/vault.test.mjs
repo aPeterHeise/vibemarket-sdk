@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 import { Vault, vaultScope, collections } from "../dist/index.js";
 
 const did = "did:plc:a";
-const song = { kind: "music", artist: "Ada", track: "First" };
+const run = { kind: "running", meters: 5000, seconds: 1500, day: "2026-06-30" };
 const config = {
   did,
   operator: "Example",
-  purpose: "My songs",
-  kind: "music",
+  purpose: "My runs",
+  kind: "running",
   access: "edit",
-  grantedScope: vaultScope("music", "edit"),
+  grantedScope: vaultScope("running", "edit"),
   review: async () => true,
   send: async () => assert.fail("Unexpected request"),
 };
@@ -51,11 +51,11 @@ test("review is required, grants must match, private-only records stay private",
     assert.throws(() => vaultScope(kind, "publish"));
   for (const answer of [false, null, 1]) {
     const v = new Vault({ ...config, review: async () => answer });
-    for (const action of [v.create(), v.list(), v.remove("key"), v.save(song)])
+    for (const action of [v.create(), v.list(), v.remove("key"), v.save(run)])
       await assert.rejects(action, /Declined/);
   }
   const v = new Vault(config);
-  await assert.rejects(v.publish(song), /AccessDenied/);
+  await assert.rejects(v.publish(run), /AccessDenied/);
   assert.throws(() => v.save({ kind: "dating" }));
 });
 test("an isolated contact list checks policy on every page and never falls back", async () => {
@@ -92,7 +92,7 @@ test("publish sends only the exact preview, closed sessions cannot resume", asyn
   const v = new Vault({
     ...config,
     access: "publish",
-    grantedScope: vaultScope("music", "publish"),
+    grantedScope: vaultScope("running", "publish"),
     review: async (r) => {
       assert.equal(r.destination, "public");
       preview = r.preview;
@@ -105,7 +105,7 @@ test("publish sends only the exact preview, closed sessions cannot resume", asyn
       return reply({ uri: "at://ok", cid: "ok" });
     },
   });
-  await v.publish({ ...song, notes: "private note" });
+  await v.publish({ ...run, notes: "private note" });
   const closed = new Vault({
     ...config,
     review: async () => {
@@ -113,7 +113,7 @@ test("publish sends only the exact preview, closed sessions cannot resume", asyn
       return true;
     },
   });
-  await assert.rejects(closed.save(song), /Closed/);
+  await assert.rejects(closed.save(run), /Closed/);
 });
 
 test("the verified session DID can replace self but a foreign authority cannot", () => {

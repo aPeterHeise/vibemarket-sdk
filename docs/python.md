@@ -9,7 +9,7 @@ Python 3.10+ and the standard library are enough. Create a virtual environment a
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.6.0/vibemarket-0.6.0-py3-none-any.whl
+python -m pip install https://github.com/aPeterHeise/vibemarket-sdk/releases/download/v0.7.0/vibemarket-0.7.0-py3-none-any.whl
 ```
 
 ## Read existing public memberships
@@ -33,6 +33,8 @@ Only use this app-password flow for your own public-data scripts. An empty page 
 
 ## Use a signed session in a service
 
+**Legacy migration only.** The following direct client uses the mixed Space. New apps should follow the [dedicated Vault example](privacy.md) for this language.
+
 ```python
 from vibemarket import Client, PRIVATE_SCOPE, GRAIN, create_group
 
@@ -47,6 +49,8 @@ def library(session_did, signed_json):
 signed_json(path, body) returns decoded JSON or raises. For a new group call `create_group(GRAIN, authorize)` where authorize returns a signed Client, as in [provider setup](providers.md). Use one client per user. Calls are blocking, so use a worker thread in an async service.
 
 ## Open a library
+
+**Deprecated.** Use this section only to migrate existing mixed libraries. For new apps use [Vault](privacy.md) for full access to a dedicated Space or [managed transfers](features.md) for selected records.
 
 After OAuth, read the first pages in a worker thread. Keep each latest page with the signed session.
 

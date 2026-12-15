@@ -2,11 +2,11 @@
 
 Imagine Mira installs your new running app. She already joined a club in the old one. Let her check what came across, find a teammate, and save that person privately. Each step works independently.
 
-**Try it first** · Run `npm run demo` after the [two-minute setup](../README.md#try-it-in-two-minutes). The test signs in twice with the same DID, finds a club and a friend, retries both additions, and checks that there’s still only one of each. Use `npm run browser` with a test identity for the interactive version.
+**Try it first** · Follow the [local demo instructions](../README.md#run-locally). The test signs in twice with the same DID, finds a club and a friend, retries both additions, and checks that there’s still only one of each. Use `npm run browser` with a test identity for the interactive version.
 
 ## 1. Open the library
 
-After [OAuth sign-in](providers.md), use a client bound to the verified DID. For this walkthrough request the club and personal Space permissions in the [web tutorial](web.md). If you only need one list, use its individual read method instead.
+**Migration only.** `openLibrary` and `privateScope` are deprecated. For new apps use a separate [Vault](privacy.md) per audience and request memberships independently. For a one-time import use [managed transfers](features.md). This older walkthrough needs the broad authorization described in the [web tutorial](web.md).
 
 ```ts
 const library = await sdk.openLibrary("running")

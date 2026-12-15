@@ -1,6 +1,6 @@
 # Which data should apps share?
 
-What would you miss if you switched apps tomorrow? Your finished books, your garden journal, the songs your band rehearsed? Tell us about one thing you’d like to take with you.
+What would you miss if you switched apps tomorrow? Your finished books, your garden journal, your training log? Tell us about one thing you’d like to take with you.
 
 **[Suggest a schema](https://github.com/aPeterHeise/vibemarket-sdk/issues/new?template=schema.md)** · [See an example proposal](#propose-a-schema) · [Contribute a draft](../CONTRIBUTING.md#contribute-a-schema)
 
@@ -10,19 +10,20 @@ A sentence and a fictional example are enough to start. You don’t need to know
 
 A schema describes the fields two apps agree to read. In AT Protocol that definition is called a **Lexicon**. Use the same collection in both apps. Store DIDs and record URIs because handles can change.
 
-All nine categories ship in [v0.6.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.6.0). The names below are fictional examples from the [app marketplace](https://vibemarket.pheise.de/#market).
+The SDK ships nine categories in [v0.7.0](https://github.com/aPeterHeise/vibemarket-sdk/releases/tag/v0.7.0). Eight are illustrated below with fictional apps from the [app marketplace](https://vibemarket.pheise.de/#market).
 
 | Category and example | Collection | Example input in JavaScript |
 | --- | --- | --- |
 | [Running](../lexicons/for-my/activity.json) · Isar Pace | space.for-my.activity | `{kind:"running", day:"2026-06-30", meters:5000, seconds:1500}` |
 | [Dating](../lexicons/dating.json) · Munich First Dates | de.pheise.vibemarket.dating | `{kind:"dating", introduction:"Hi", interest:"Pottery"}` |
 | [Meetup](../lexicons/meetup.json) · Elbe Supper Club | de.pheise.vibemarket.meetup | `{kind:"meetup", title:"Sunday supper", startsAt:"2026-06-28T17:00:00Z"}` |
-| [Music](../lexicons/music.json) · Spree Listening Club | de.pheise.vibemarket.music | `{kind:"music", artist:"The Example", track:"Night Train"}` |
 | [Gaming](../lexicons/gaming.json) · Friday Co-op Crew | de.pheise.vibemarket.gaming | `{kind:"gaming", game:"Moon Base", mode:"co-op"}` |
 | [Learning](../lexicons/learning.json) · Rhine Pottery School | de.pheise.vibemarket.learning | `{kind:"learning", topic:"Wheel throwing", minutes:20}` |
 | [Secondhand](../lexicons/secondhand.json) · Leipzig Flea Market | de.pheise.vibemarket.secondhand | `{kind:"secondhand", item:"Denim jacket", condition:"Used", euroCents:1500}` |
 | [Photography](../lexicons/photography.json) · Elbe Photo Walks | de.pheise.vibemarket.photography | `{kind:"photography", theme:"Reflections", prompt:"Catch the skyline in a puddle"}` |
 | [Football](../lexicons/football.json) · Ruhr Matchday | de.pheise.vibemarket.football | `{kind:"football", team:"Ruhr FC", competition:"City Cup"}` |
+
+The [full schema directory](../lexicons/) lists all supported record types.
 
 Use `save` for a private copy. Publishing creates a separate public record and requires a separate choice. Dating stays private. Treat records from other apps as untrusted. Never copy unknown fields into public records.
 

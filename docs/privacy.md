@@ -19,6 +19,8 @@ flowchart LR
     style H fill:#ffedd5,color:#721
 ```
 
+For one-time imports, see [managed transfers](features.md). The SDK preview requires the matching Vibe ID service and account dashboard.
+
 ## Choose a boundary before you ask
 
 | Mode | OAuth capabilities | User sees |
@@ -28,21 +30,21 @@ flowchart LR
 | Vault edit | Read plus Space creation, record creation and deletion | Full capability before OAuth, then a review for each operation |
 | Vault publish | Create in one public repo collection | Exact JSON, account, destination and public copying risk |
 
-A personal Space uses the type `de.pheise.vibemarket.vault.<kind>`, the current account as default authority and the explicit key `self`. All five clients produce the same scope string. A music read looks like this.
+A personal Space uses the type `de.pheise.vibemarket.vault.<kind>`, the current account as default authority and the explicit key `self`. All five clients produce the same scope string. To read saved runs, request the following scope.
 
 ```text
-atproto space:de.pheise.vibemarket.vault.music?skey=self&collection=de.pheise.vibemarket.music&action=read_self
+atproto space:de.pheise.vibemarket.vault.running?skey=self&collection=space.for-my.activity&action=read_self
 ```
 
-**The Space is the read boundary.** Under [proposal 0016](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data#oauth-scopes), `read_self` ignores collection for reads. The extra collection parameter identifies the schema and bounds applicable writes. Keep unrelated records out of the Space, including from other clients. The [pending request](https://github.com/bluesky-social/proposals/issues/150) is not a production permission. Spaces are [not end-to-end encrypted](https://atproto.com/specs/space).
+**The Space is the read boundary.** Under [proposal 0016](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data#oauth-scopes), `read_self` ignores collection for reads. The extra collection parameter identifies the schema and bounds applicable writes. Keep unrelated records out of the Space, including from other clients. The [upstream decision](https://github.com/bluesky-social/proposals/issues/150#issuecomment-7710522418) confirms that separate read audiences need separate Spaces. The Space declaration lists expected collections. A managed host must enforce any stricter rules on what writers can add. Spaces are [not end-to-end encrypted](https://atproto.com/specs/space).
 
 ```mermaid
 flowchart TB
-    A["Music app A"] -->|edit grant| M["Music vault"]
-    B["Music app B"] -->|read grant| M
+    A["Running app A"] -->|edit grant| M["Running vault"]
+    B["Running app B"] -->|read grant| M
     C["Contacts app"] -->|separate grant| F["Friend vault"]
     D["Dating app"] -->|separate grant| P["Dating vault"]
-    M -. "selected export at source" .-> E["One-time copy · app-specific implementation"]
+    M -. "selected export at source" .-> E["Selected copy · managed transfer preview"]
     style M fill:#dbeafe,color:#123
     style F fill:#fef3c7,color:#432
     style P fill:#fce7f3,color:#412
@@ -57,54 +59,54 @@ The following snippets assume your app supplies a signed transport and a review 
 ### TypeScript
 
 ```ts
-const scope = vaultScope("music", "read") // request via browserLogin
-const music = await auth.vault({
-  kind: "music", access: "read", operator: "Example Music",
-  purpose: "Show saved songs", review: showReviewSheet
+const scope = vaultScope("running", "read") // request via browserLogin
+const runs = await auth.vault({
+  kind: "running", access: "read", operator: "Isar Pace",
+  purpose: "Show saved runs", review: showReviewSheet
 })
-const page = await music.list()
+const page = await runs.list()
 ```
 
 ### Kotlin
 
 ```kotlin
-val scope = Vault.scope("music", Access.READ)
-val music = Vault(did, "music", Access.READ, "Example Music", "Show saved songs",
+val scope = Vault.scope("running", Access.READ)
+val runs = Vault(did, "running", Access.READ, "Isar Pace", "Show saved runs",
     grantedScope, transport) { request -> showReviewSheet(request) }
-val page = music.list()
+val page = runs.list()
 ```
 
 ### Swift
 
 ```swift
-let scope = try Vault.scope("music", .read)
-let music = try Vault(did: did, kind: "music", access: .read,
-    operatorName: "Example Music", purpose: "Show saved songs",
+let scope = try Vault.scope("running", .read)
+let runs = try Vault(did: did, kind: "running", access: .read,
+    operatorName: "Isar Pace", purpose: "Show saved runs",
     grantedScope: grantedScope, send: signedRequest, review: showReviewSheet)
-let page = try await music.list()
+let page = try await runs.list()
 ```
 
 ### Java
 
 ```java
-String scope = Vault.scope("music", Access.READ);
-var music = new SocialVault(did, "music", Access.READ, "Example Music",
-    "Show saved songs", grantedScope, signedRequest, this::showReviewSheet);
-var page = music.list(); // CompletableFuture<JSONObject>
+String scope = Vault.scope("running", Access.READ);
+var runs = new SocialVault(did, "running", Access.READ, "Isar Pace",
+    "Show saved runs", grantedScope, signedRequest, this::showReviewSheet);
+var page = runs.list(); // CompletableFuture<JSONObject>
 ```
 
 ### Python
 
 ```python
 from vibemarket import Vault, vault_scope
-scope = vault_scope("music", "read")
-music = Vault(did, send, kind="music", access="read", operator="Example Music",
-              purpose="Show saved songs", granted_scope=granted_scope,
+scope = vault_scope("running", "read")
+runs = Vault(did, send, kind="running", access="read", operator="Isar Pace",
+              purpose="Show saved runs", granted_scope=granted_scope,
               review=show_review_sheet)
-page = music.list()
+page = runs.list()
 ```
 
-Use `list(cursor)` for the next page (Swift `list(cursor:)`). In edit mode call `create()` only for confirmed SpaceNotFound, `save(activity)` for a matching category, `saveContact(did)` for the friend vault, and `remove(rkey)` for private removal. Python uses `save(artist="Ada", track="First")` and `save_contact(did)`. A separate publish client takes `publish(activity)` or the matching Python fields. Display the receipt and keep a way to remove the public copy using the account provider. The SDK never publishes a contact or dating record via Vault. Treat all third-party values as untrusted. Do not put sensitive data in free text.
+Use `list(cursor)` for the next page (Swift `list(cursor:)`). In edit mode call `create()` only for confirmed SpaceNotFound, `save(activity)` for a matching category, `saveContact(did)` for the friend vault, and `remove(rkey)` for private removal. Python uses `save(meters=5000, seconds=1500, day="2026-06-30")` and `save_contact(did)`. A separate publish client takes `publish(activity)` or the matching Python fields. Display the receipt and keep a way to remove the public copy using the account provider. The SDK never publishes a contact or dating record via Vault. Treat all third-party values as untrusted. Do not put sensitive data in free text.
 
 ## What to build around the SDK
 
@@ -120,7 +122,7 @@ OAuth grants are technical permissions. A product confirmation may be separate f
 
 ## Migration and failure cases
 
-1. Stop requesting `privateScope`. The legacy `personal/self` contains contacts and unrelated categories. `openLibrary` reads three lists. A new client never needs that permission to consume a new Vault.
+1. `privateScope` and `openLibrary` are deprecated. Stop requesting `privateScope`. The legacy `personal/self` contains contacts and unrelated categories. `openLibrary` reads three lists. A new client never needs that permission to consume a new Vault.
 2. In a trusted source app let the user select records, preview the destination and copy allowed fields to a fresh Vault. No automatic migration or deletion. For one item only, perform selection at the source without giving the recipient a full Vault grant.
 3. Revoke older access separately. Refusal, a missing feature or a host that cannot enforce the boundary must leave data local or stop. Never retry with a broader scope or public write. Keep unknown errors separate from an empty list.
 4. Test with two sessions of one DID, another account, expired grants, a wrong Space, revoked access, duplicates, failed pagination and an account switch while a dialog is open. The raw client, legacy library and group APIs remain outside Vault. Review those actions separately.

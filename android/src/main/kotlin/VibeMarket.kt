@@ -277,6 +277,7 @@ class VibeMarket(val did: String, private val transport: Transport) {
     internal suspend fun delegation(space: String) =
         get("space.getDelegationToken", JSONObject().put("space", space)).getString("token")
 
+    @Deprecated("Mixed library. Use dedicated Vaults and request memberships separately.")
     suspend fun openLibrary(category: Category) = PersonalLibrary(
         did,
         libraryPage(::memberships, "community"),
@@ -296,6 +297,7 @@ object Providers {
     const val BLUESKY = "https://bsky.social"
     const val GRAIN = "https://groups.grain.social"
     const val ATMOSYNTH = "https://groups.atmosynth.at"
+    @Deprecated("Grants the entire mixed library. Use Vault.scope.")
     const val PRIVATE_SCOPE = "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning&collection=de.pheise.vibemarket.secondhand&collection=de.pheise.vibemarket.photography&collection=de.pheise.vibemarket.football"
     const val GROUP_SCOPE = "atproto repo:org.atgrp.declaration space:de.pheise.vibemarket.board?manage=create&action=read"
 

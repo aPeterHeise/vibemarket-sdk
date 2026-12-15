@@ -22,7 +22,7 @@ for sdk in iphoneos iphonesimulator; do
 <key>CFBundleIdentifier</key><string>de.pheise.vibemarket.sdk</string>
 <key>CFBundlePackageType</key><string>FMWK</string>
 <key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>0.6.0</string>
+<key>CFBundleShortVersionString</key><string>0.7.0</string>
 <key>MinimumOSVersion</key><string>15.0</string>
 </dict></plist>
 PLIST

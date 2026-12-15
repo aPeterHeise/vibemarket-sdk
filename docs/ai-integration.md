@@ -5,8 +5,8 @@ Use the [website prompt builder](https://vibemarket.pheise.de/#agent) to choose 
 Paste the following into your coding agent from the root of your app. You can also save the instructions in your project’s agent guidance file.
 
 ```text
-Integrate VibeMarket SDK v0.6.0 for my app. Detect my stack.
-Read https://github.com/aPeterHeise/vibemarket-sdk/tree/v0.6.0 and the matching
+Integrate VibeMarket SDK v0.7.0 for my app. Detect my stack.
+Read https://github.com/aPeterHeise/vibemarket-sdk/tree/v0.7.0 and the matching
 docs/web.md, android.md, ios.md, java.md or python.md, plus docs/providers.md.
 Inspect my auth and storage first. Preserve existing behavior and unrelated files.
 Install the release package. Verify SHA256SUMS. Use my existing UI conventions.
@@ -24,6 +24,8 @@ actions. Request one feature grant at a time and verify actual granted scopes.
 Show operator, purpose, audience and preview. Require an active decision.
 Do not request privateScope or call openLibrary automatically. Never assume
 a collection filter limits reading. Do not mix public and private grants.
+For selected imports read docs/features.md. Require a registered recipient
+and an enabled provider. Never fall back to whole-Space access.
 Distinguish empty, partial, denied, missing Space and unavailable data.
 For Kotlin apps with groups, follow docs/android.md. Use publicGroupProfile
 before sign-in. Pin the chosen host and trusted identity origins. Let the SDK

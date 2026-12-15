@@ -1,7 +1,9 @@
 import { browserLogin, privateScope, clubScope } from "../../dist/browser.js";
 import { describe, vaultScope } from "../../dist/index.js";
 const el = (id) => document.getElementById(id);
+let signingOut = false;
 function show(data) {
+  if (signingOut) return;
   el("output").textContent = JSON.stringify(data, null, 2);
 }
 function bind(id, fn) {
@@ -30,8 +32,28 @@ try {
         ? "atproto " + clubScope + " " + privateScope
         : "atproto",
   );
-  const vault =
-    mode === "contacts" && auth.sdk && auth.state !== "create-group"
+  const { sdk } = auth;
+  if (auth.state === "create-group" && sdk)
+    sessionStorage.setItem("group", sdk.did);
+  const group = sdk && sessionStorage.getItem("group") === sdk.did;
+  // A restored session can have a different grant. Keep sign-out available
+  // even when the requested vault cannot be opened.
+  let vault;
+  el("logout").hidden = !sdk;
+  bind("logout", async () => {
+    signingOut = true;
+    vault?.close();
+    el("member").hidden = el("group").hidden = true;
+    el("output").textContent = "Signing out…";
+    sessionStorage.removeItem("group");
+    try {
+      await auth.signOut();
+    } finally {
+      location.reload();
+    }
+  });
+  vault =
+    mode === "contacts" && sdk && !group
       ? await auth.vault({
           kind: "friend",
           access: "edit",
@@ -50,14 +72,14 @@ try {
             ),
         })
       : undefined;
-  const { sdk } = auth;
-  if (auth.state === "create-group" && sdk)
-    sessionStorage.setItem("group", sdk.did);
-  const group = sdk && sessionStorage.getItem("group") === sdk.did;
+  if (signingOut) vault?.close();
   el("guest").hidden = !!sdk;
-  el("group").hidden = !group;
-  el("member").hidden = !sdk || group;
-  el("logout").hidden = !sdk;
+  el("group").hidden = signingOut || !group;
+  el("member").hidden = signingOut || !sdk || group;
+  el("contacts").hidden = !vault && mode !== "legacy";
+  el("legacy").hidden = mode !== "legacy";
+  if (mode === "legacy")
+    el("personal").textContent = "Create mixed personal Space";
   show(sdk?.did ?? "Select a provider or enter a handle.");
   bind("signup", () => {
     const provider = el("pds").value.trim();
@@ -69,8 +91,7 @@ try {
   bind("memberships", () => sdk.memberships());
   bind("search", () => sdk.searchPeople(el("query").value));
   bind("resolve", () => sdk.resolveHandle(el("query").value));
-  bind("find", async () => {
-    const did = el("person").value.trim();
+  async function findContact(did) {
     if (!vault) return sdk.findFriend(did);
     const seen = new Set();
     let cursor;
@@ -83,10 +104,14 @@ try {
       seen.add(cursor);
     } while (cursor);
     return null;
-  });
+  }
+  bind("find", () => findContact(el("person").value.trim()));
   bind("add", async () => {
     const did = el("person").value.trim();
-    if (vault) return vault.saveContact(did);
+    if (vault) {
+      if (await findContact(did)) return "Already saved";
+      return vault.saveContact(did);
+    }
     if (!confirm("Save " + did + " to your private contacts?"))
       return "Cancelled";
     return (await sdk.addFriendOnce(did)) ?? "Already saved";
@@ -120,12 +145,10 @@ try {
       ? sdk.createPublicBoard()
       : "Cancelled",
   );
-  bind("logout", async () => {
-    vault?.close();
-    await auth.signOut();
-    sessionStorage.removeItem("group");
-    location.reload();
-  });
 } catch (e) {
-  show(e.message);
+  show(
+    e.code === "ScopeMismatch"
+      ? "Sign out and grant contact access."
+      : e.message,
+  );
 }

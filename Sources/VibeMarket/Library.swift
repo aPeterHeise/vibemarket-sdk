@@ -26,6 +26,7 @@ public struct PersonalLibrary: Sendable {
 }
 
 extension Client {
+  @available(*, deprecated, message: "Use dedicated Vaults and request memberships separately.")
   public func openLibrary(_ category: Category) async throws -> PersonalLibrary {
     let clubs = try await libraryPage({ try await self.memberships(cursor: $0) }, .membership)
     let contacts = try await libraryPage({ try await self.friends(cursor: $0) }, .friend)

@@ -1,4 +1,5 @@
 import { PDS } from "@atproto/pds";
+import { checkCollectionRead } from "./check-collection-read.mjs";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -121,6 +122,7 @@ try {
   assert.equal((await second.published("running")).records.length, 0);
   await second.publish(activity);
   assert.equal((await first.published("running")).records.length, 1);
+  await checkCollectionRead(pds.ctx.actorStore, first, other.did);
   console.log(
     "Second session recovered club, private run and friend. Public feed changed only on explicit publish.",
   );

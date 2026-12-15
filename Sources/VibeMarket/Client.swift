@@ -272,6 +272,7 @@ public enum Providers {
   public static let bluesky = "https://bsky.social"
   public static let grain = "https://groups.grain.social"
   public static let atmosynth = "https://groups.atmosynth.at"
+  @available(*, deprecated, message: "Grants the entire mixed library. Use Vault.scope.")
   public static let privateScope =
     "space:de.pheise.vibemarket.personal?manage=create&collection=space.for-my.activity&collection=de.pheise.vibemarket.friend&collection=de.pheise.vibemarket.dating&collection=de.pheise.vibemarket.meetup&collection=de.pheise.vibemarket.music&collection=de.pheise.vibemarket.gaming&collection=de.pheise.vibemarket.learning&collection=de.pheise.vibemarket.secondhand&collection=de.pheise.vibemarket.photography&collection=de.pheise.vibemarket.football"
   public static let groupScope =

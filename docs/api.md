@@ -7,7 +7,8 @@ Method names below use TypeScript spelling. Python uses snake_case and takes the
 | Intent | Call | Visibility |
 | --- | --- | --- |
 | [Search people](people.md) | searchPeople(query, cursor?, index?), resolveHandle(handle, index?) | Public directory |
-| [Open a personal library](people.md#1-open-the-library) | openLibrary(category), then page.next() on demand | Read-only, session-bound |
+| [Import selected records](features.md) | FeatureClient.request(feature, version), then redeem(id) | Managed preview, one-time copy |
+| [Open a personal library](people.md#1-open-the-library) | Deprecated · openLibrary(category), then page.next() on demand | Read-only, session-bound |
 | [Read an existing shared Space](android.md#read-a-shared-space) (Kotlin v0.4.0) | sharedSpaces(trustedOrigins), openSharedSpace(authorityDid, spaceType, key), records(collections, authorDid?, moderation), next(), retry() | Read-only, across authorized writers |
 | [Show a public group](android.md#public-group-profiles) (Kotlin 0.6) | publicGroupProfile(groupDid, host) | Anonymous, public metadata only |
 | [Participate in a group](android.md#group-participation) (Kotlin 0.6) | session.group(groupDid), status(), requestJoin(), confirm(), cancelJoinRequest(), leave() | Personal session and host service auth |

@@ -24,25 +24,26 @@ const listing = {
 test("All example apps agree with the community, library, board and OAuth scopes", async () => {
   const examples = [
     run,
-    { kind: "music", artist: "Mina", track: "All" },
     { kind: "gaming", game: "Chess", mode: "rapid" },
     { kind: "learning", topic: "Spanish", minutes: 25 },
-    { kind: "dating", introduction: "Hi", interest: "Music" },
+    { kind: "dating", introduction: "Hi", interest: "Hiking" },
     { kind: "meetup", title: "Book club", startsAt: new Date().toISOString() },
     listing,
     { kind: "photography", theme: "Reflections", prompt: "Shoot a puddle" },
     { kind: "football", team: "Ruhr FC", competition: "City Cup" },
   ];
+  // Keep compatibility coverage for SDK categories outside the example catalog.
+  const activities = [...examples, { kind: "music", artist: "a", track: "b" }];
   const schema = (name) =>
     docs.find((d) => d.id === "de.pheise.vibemarket." + name).defs.main;
   assert.deepEqual(
     new Set(schema("community").record.properties.category.enum),
-    new Set(examples.map((a) => a.kind)),
+    new Set(activities.map((a) => a.kind)),
   );
   const library = schema("personal").collections;
   assert.deepEqual(
     new Set(library),
-    new Set([collections.friend, ...examples.map((a) => collections[a.kind])]),
+    new Set([collections.friend, ...activities.map((a) => collections[a.kind])]),
   );
   assert.deepEqual(
     new Set(
@@ -61,7 +62,7 @@ test("All example apps agree with the community, library, board and OAuth scopes
   const sdk = new VibeMarket("did:plc:test", async (path, init) =>
     Response.json(JSON.parse(init.body)),
   );
-  for (const a of examples) {
+  for (const a of activities) {
     const data = encodeActivity(a);
     lex.assertValidRecord(data.$type, data);
     const club = await sdk.publishSpace("Club", a.kind);

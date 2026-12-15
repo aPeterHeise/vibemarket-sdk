@@ -47,7 +47,7 @@ class ClientTest {
         assertTrue(calls.last().endsWith("space.createRecord"))
         sdk.friends("a&b")
         assertTrue(calls.last().contains("cursor=a%26b"))
-        assertFails { sdk.publish(Activity.DateProfile("hi","music")) }
+        assertFails { sdk.publish(Activity.DateProfile("hi","hiking")) }
         assertTrue(calls.none { it.contains("repo.") })
         assertEquals("space.for-my.activity",sdk.publish(run).getString("collection"))
         assertEquals("running",sdk.publishSpace("Isar", Category.RUNNING).getJSONObject("record").getString("category"))

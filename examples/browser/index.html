@@ -57,7 +57,7 @@
       <select id="mode">
         <option value="identity">Identity only</option>
         <option value="contacts">
-          Private contacts · create, read, add and delete
+          Private contacts · grants create, read, add and delete
         </option>
         <option value="legacy">
           Legacy · ALL private categories, contacts and public clubs
@@ -80,31 +80,31 @@
     <button id="create">Create group via OAuth</button>
   </div>
   <div id="member" hidden>
+    <button id="memberships">My public clubs</button>
     <h2>Find someone</h2>
     <p>Search terms and handles go to the public Bluesky directory.</p>
     <label>Name or handle <input id="query" /></label>
     <button id="search">Search people</button>
     <button id="resolve">Resolve exact handle</button>
-    <p>
+    <section id="contacts" hidden>
+      <h2>Private contacts</h2>
       <label>Selected DID <input id="person" placeholder="did:plc:…" /></label>
       <button id="find">Check private contacts</button>
       <button id="add">Add privately</button>
-    </p>
-    <h2>Legacy library</h2>
-    <p>
-      Only available with the explicit legacy grant. This covers all private
-      categories, including dating.
-    </p>
-    <button id="library">Open running library</button>
-    <button id="report">Check running app portability</button>
-    <button id="memberships">My public clubs</button>
-    <button id="personal">Create personal Space</button>
-    <button id="friends">My private friends</button>
-    <p>
-      <input id="club" placeholder="Club name" /><button id="publish">
-        Publish running club
-      </button>
-    </p>
+      <button id="personal">Create contact vault</button>
+      <button id="friends">My private friends</button>
+    </section>
+    <section id="legacy" hidden>
+      <h2>Legacy library</h2>
+      <p>The mixed Space covers all private categories, including dating.</p>
+      <button id="library">Open running library</button>
+      <button id="report">Check running app portability</button>
+      <p>
+        <input id="club" placeholder="Club name" /><button id="publish">
+          Publish running club
+        </button>
+      </p>
+    </section>
   </div>
   <div id="group" hidden>
     <p>

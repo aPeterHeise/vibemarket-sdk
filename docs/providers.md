@@ -25,6 +25,8 @@ The pilot currently supports 100 accounts. DNS activation for each new handle is
 | Eurosky | `providers.eurosky` | `Providers.EUROSKY` | `Providers.eurosky` | `EUROSKY` |
 | Bluesky | `providers.bluesky` | `Providers.BLUESKY` | `Providers.bluesky` | `BLUESKY` |
 
+For this example add `<a id="signup">Create a Vibe ID</a>`, `<button id="signin">Sign in</button>` and `<output id="identity"></output>` before the module script.
+
 ```ts
 import { providers } from "vibemarket-sdk"
 import { browserLogin } from "vibemarket-sdk/browser"
@@ -32,7 +34,7 @@ import { browserLogin } from "vibemarket-sdk/browser"
 const auth = await browserLogin("atproto") // local development on 127.0.0.1
 if (!auth.sdk) {
   document.querySelector<HTMLAnchorElement>("#signup")!.href = "https://vibemarket.pheise.de/account"
-  document.querySelector("#signin")!.onclick = () => auth.signIn(providers.vibe)
+  document.querySelector<HTMLButtonElement>("#signin")!.onclick = () => auth.signIn(providers.vibe)
 } else {
   // OAuth returns a verified session. Use its DID as your account key.
   document.querySelector("#identity")!.textContent = auth.sdk.did
@@ -63,14 +65,15 @@ Use your platform OAuth adapter as described below. Each call passes the HTTPS i
 5. Sign out of the group. Participants publish with their own account. The personal PDS stores their contribution. Do not use the group's token for a member.
 
 ```ts
-import {groupHosts, groupScope, participationScope} from "vibemarket-sdk"
+import {groupHosts, groupScope} from "vibemarket-sdk"
 import {browserLogin} from "vibemarket-sdk/browser"
 
 // On the group management screen
 const auth = await browserLogin(groupScope)
 if (!auth.sdk) {
-  // Call on a user gesture
-  await auth.createGroup(groupHosts.grain)
+  // Add a button with id="create" to the management screen.
+  document.querySelector<HTMLButtonElement>("#create")!.onclick =
+    () => auth.createGroup(groupHosts.grain)
 } else if (auth.state === "create-group") {
   // Show the group DID for confirmation, then offer separate actions
   const group = auth.sdk
@@ -82,13 +85,20 @@ if (!auth.sdk) {
 For a participant, request only the permissions your feature needs. Use a separate route and check the returned DID. Resolve the group DID's current PDS before calling requestJoin. Pass the corresponding origin from a trusted host list.
 
 ```ts
+import {groupHosts, participationScope} from "vibemarket-sdk"
+import {browserLogin} from "vibemarket-sdk/browser"
+
 const write = "space:de.pheise.vibemarket.board?authority=*&collection=space.for-my.activity&action=create"
 const member = await browserLogin(`atproto ${participationScope} ${write}`)
-// After member sign-in and their request to join
-const result = await member.sdk!.requestJoin(groupDid, groupHosts.grain)
-if (result.status === "admitted") {
-  // After explicit consent to share this run publicly
-  await member.sdk!.publishToBoard(groupDid, {
+
+// Call after member sign-in and their request to join a verified Grain group.
+async function joinGroup(groupDid: string) {
+  const sdk = member.sdk
+  if (!sdk) throw new Error("Sign in first")
+  const result = await sdk.requestJoin(groupDid, groupHosts.grain)
+  if (result.status !== "admitted") return
+  // Offer this separate action only after explicit consent to share the run publicly.
+  return () => sdk.publishToBoard(groupDid, {
     kind: "running", day: "2026-06-30", meters: 5000, seconds: 1500
   })
 }

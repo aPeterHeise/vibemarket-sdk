@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 · 2026-12-15
+
+- Add [selected transfers](docs/features.md) to TypeScript, Kotlin, Java, Swift and Python. The preview requires an enabled provider and a registered app. A user can approve specific records and fields for a one-time import.
+- Give recipients APIs to process and acknowledge deletion requests. Revoking a grant alone cannot erase a previously shared copy.
+- Clarify [whole-Space reads](docs/privacy.md), show separate Spaces for different audiences and include a local test of collection filtering.
+- Update the running-club walkthrough, browser demo and agent instructions. Existing Vault users can keep their dedicated Spaces.
+
 ## 0.6.0 · 2026-12-13
 
 - Kotlin adds [signed-out group profiles](docs/android.md#public-group-profiles) with Grain as the default host. Private, incomplete and untrusted responses expose no profile.

@@ -8,6 +8,7 @@ from urllib.request import build_opener, HTTPRedirectHandler, Request
 from urllib.error import HTTPError
 import json
 import re
+import warnings
 
 EUROSKY = "https://eurosky.social"
 VIBE = "https://id.vibemarket.pheise.de"
@@ -26,6 +27,7 @@ TYPES = {
     ]
 }
 TYPES["running"] = "space.for-my.activity"
+# Deprecated. Use vault_scope for one feature instead of the mixed library.
 PRIVATE_SCOPE = (
     "space:"
     + PERSONAL
@@ -457,7 +459,8 @@ class Client:
         return None if self.find_membership(uri) else self.join(uri)
 
     def open_library(self, kind: str) -> PersonalLibrary:
-        """Read one page per list. Each next callable reads just that list."""
+        """Deprecated. Use dedicated Vaults and request memberships separately."""
+        warnings.warn("open_library reads the mixed library. Use Vault.", DeprecationWarning, stacklevel=2)
         if kind not in TYPES:
             raise ValueError("Unknown category")
         return PersonalLibrary(
@@ -601,3 +604,58 @@ class Vault:
         self._approve("remove", body)
         self._verify()
         return self._call("space.deleteRecord", body, True)
+
+
+PRIVACY_CENTER = "https://vibemarket.pheise.de/account#connections"
+
+
+def _ticket(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", value):
+        raise ValueError("Invalid transfer ID")
+    return value
+
+
+class FeatureClient:
+    """Bind to an identity-only Vibe ID session. Close on sign-out."""
+
+    def __init__(self, did, granted_scope, send):
+        if granted_scope != "atproto":
+            raise ValueError("Identity-only grant required")
+        self._did = _did(did)
+        self._send = send
+        self._closed = False
+
+    def close(self):
+        self._closed = True
+
+    def _call(self, action, **args):
+        if self._closed:
+            raise VibeError(403, "Closed")
+        data = self._send("/vibe/features", dict(v=1, action=action, **args))
+        if self._closed or data.get("did") != self._did or data.get("v") != 1:
+            raise VibeError(403, "InvalidResponse")
+        return data
+
+    def request(self, feature, version=1):
+        if not re.fullmatch(r"[a-z][a-z0-9.-]{0,62}", feature) or type(version) is not int or version < 1:
+            raise ValueError("Invalid feature")
+        data = self._call("request", feature=feature, version=version)
+        if data.get("status") != "pending" or type(data.get("expiresAt")) is not int:
+            raise VibeError(502, "InvalidResponse")
+        return dict(status="pending", id=_ticket(data["id"]), expiresAt=data["expiresAt"])
+
+    def redeem(self, transfer_id):
+        data = self._call("redeem", id=_ticket(transfer_id))
+        if data["status"] in ("pending", "declined"):
+            return dict(status=data["status"])
+        if (data["status"] != "completed" or data.get("id") != transfer_id
+                or not isinstance(data.get("items"), list) or not data["items"]):
+            raise VibeError(502, "InvalidResponse")
+        return dict(status="completed", id=transfer_id, items=data["items"])
+
+    def deletions(self):
+        return [_ticket(item) for item in self._call("deletions")["ids"]]
+
+    def confirm_deletion(self, transfer_id):
+        if self._call("confirmDeletion", id=_ticket(transfer_id))["status"] != "confirmed":
+            raise VibeError(502, "InvalidResponse")

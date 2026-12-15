@@ -78,6 +78,7 @@ class SocialClient private constructor(private val sdk: VibeMarket): AutoCloseab
     fun findMembership(uri: String) = scope.future { sdk.findMembership(uri) }
     fun addFriendOnce(subject: String) = scope.future { sdk.addFriendOnce(subject) }
     fun joinOnce(uri: String) = scope.future { sdk.joinOnce(uri) }
+    @Deprecated("Mixed library. Use SocialVault and request memberships separately.")
     fun openLibrary(category: Category) = scope.future { SocialLibrary(sdk.openLibrary(category), scope) }
     fun portability(category: Category) = scope.future { sdk.portability(category) }
     override fun close() { scope.cancel() }
